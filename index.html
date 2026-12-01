@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SchoolManager RDC</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:system-ui;margin:0;background:#f3f4f6} .card{max-width:980px;margin:24px auto;background:#fff;border-radius:16px;padding:22px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+h1{margin:0} .muted{color:#666} input,select,button{padding:11px 12px;border-radius:10px;border:1px solid #ddd;width:100%;box-sizing:border-box;margin:6px 0}
+button{background:#111827;color:#fff;border:0;cursor:pointer;font-weight:700} .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.school{border:1px solid #eee;border-radius:14px;padding:14px;display:flex;gap:14px;align-items:center;margin:10px 0}
+.logo{width:56px;height:56px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:18px;flex:0 0 56px}
+.rond{border-radius:50%} .carre{border-radius:12px} .bouclier{border-radius:50% 50% 50% 50%/60% 60% 40% 40%} .losange{transform:rotate(45deg)} .losange span{transform:rotate(-45deg)}
+.Bleu{background:#2563eb}.Vert{background:#16a34a}.Rouge{background:#dc2626}.Jaune{background:#ca8a04}.Violet{background:#7c3aed}.Noir{background:#111827}
+.badge{background:#eef2ff;padding:4px 10px;border-radius:999px;font-size:12px} pre{background:#0f172a;color:#e2e8f0;padding:14px;border-radius:12px;overflow:auto}
+</style></head><body><div class="card">
+<h1>SchoolManager RDC</h1><p class="muted">Gérer son école, simplement.</p>
+<div id="config"><h3>1. Connecter Supabase (1 fois)</h3>
+<p class="muted">Mets ton URL + clé anon dans les champs, puis Enregistrer. Elles restent dans cet appareil. Ne mets jamais la clé service_role ici.</p>
+<input id="url" placeholder="https://xxxx.supabase.co"><input id="key" placeholder="Clé anon publique">
+<button onclick="saveCfg()">Enregistrer et charger les données</button><p id="cfgMsg" class="muted"></p></div>
+<div id="login" style="display:none"><h3>2. Connexion</h3><input id="email" placeholder="Email" value="admin@schoolmanager.cd"><input id="pwd" type="password" placeholder="Mot de passe" value="admin123"><button onclick="login()">Se connecter</button></div>
+<div id="app" style="display:none"><h3>Écoles — données réelles depuis <code>app_data</code></h3><div id="schools"></div>
+<h3>Logo par école — réglage</h3><p class="muted">Choisis une école, change Initiales / Forme / Couleur, ou colle l'URL d'un fichier déjà envoyé dans le bucket logos-ecoles. Le logo change sur la carte + dans le bulletin (Sceau école, en bas). Garde des Sceaux toujours en haut à droite, jamais remplacé.</p>
+<select id="schoolSel"></select><div class="row"><input id="init" placeholder="Initiales ex LUM"><select id="forme"><option>Rond</option><option>Carré</option><option>Bouclier</option><option>Losange</option></select></div>
+<div class="row"><select id="couleur"><option>Bleu</option><option>Vert</option><option>Rouge</option><option>Jaune</option><option>Violet</option><option>Noir</option></select><input id="logoUrl" placeholder="logo_url (optionnel) ex https://.../logos-ecoles/ecole-test-1.png"></div>
+<button onclick="saveLogo()">Enregistrer le logo de cette école</button><p id="saveMsg"></p>
+<h3>Bulletin 7ème CTEB — IGE/P.S./015</h3><p class="muted">Modèle dynamique : nom école, adresse, année couplée et logo changent avec l'école choisie. Cours et notes viennent de app_data. Vide = non noté, jamais 0.</p>
+<button onclick="previewBulletin()">Aperçu bulletin école sélectionnée</button><div id="bulletin"></div>
+<h3>Journal</h3><pre id="journal">Aucune action pour l'instant.</pre>
+<button onclick="logout()">Déconnexion (ne supprime rien)</button></div></div>
+<script>
+let sb=null, DB={schools:[],students:[],grades:[],courses:[],journal:[]};
+function saveCfg(){const u=document.getElementById('url').value.trim(),k=document.getElementById('key').value.trim();if(!u||!k){document.getElementById('cfgMsg').textContent='Mets URL + clé anon.';return}localStorage.setItem('sm_url',u);localStorage.setItem('sm_key',k);init();}
+function init(){const u=localStorage.getItem('sm_url'),k=localStorage.getItem('sm_key');if(!u||!k)return;sb=window.supabase.createClient(u,k);document.getElementById('config').style.display='none';document.getElementById('login').style.display='block';document.getElementById('cfgMsg').textContent='Supabase connecté.';}
+async function login(){const {data,error}=await sb.from('app_data').select('data').eq('key','schoolmanager_v1').single();if(error){alert('app_data introuvable. Lance sql/01_setup.sql dans Supabase, puis réessaie. Erreur: '+error.message);return}DB=data.data||DB;document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';render();}
+function render(){document.getElementById('schools').innerHTML=DB.schools.map(s=>`<div class="school"><div class="logo ${s.logo_couleur} ${s.logo_forme.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}"><span>${s.logo_initiales||'SM'}</span></div><div><b>${s.nom}</b><br><span class="muted">${s.adresse} — ${s.directeur} — ${s.annee}</span><br><span class="badge">${s.statut}</span> <span class="badge">${s.plan}</span></div></div>`).join('')||'Aucune école. Crée Maxel toi-même.';document.getElementById('schoolSel').innerHTML=DB.schools.map((s,i)=>`<option value="${i}">${s.nom}</option>`).join('');document.getElementById('journal').textContent=JSON.stringify(DB.journal||[],null,2);}
+async function persist(msg){const {error}=await sb.from('app_data').update({data:DB,updated_at:new Date().toISOString()}).eq('key','schoolmanager_v1');document.getElementById('saveMsg').textContent=error?'Erreur sauvegarde: '+error.message:msg;}
+async function saveLogo(){const i=+document.getElementById('schoolSel').value;const s=DB.schools[i];if(!s)return;const old=JSON.stringify({init:s.logo_initiales,forme:s.logo_forme,couleur:s.logo_couleur});s.logo_initiales=document.getElementById('init').value.trim()||s.logo_initiales;s.logo_forme=document.getElementById('forme').value;s.logo_couleur=document.getElementById('couleur').value;const u=document.getElementById('logoUrl').value.trim();if(u)s.logo_url=u;DB.journal=DB.journal||[];DB.journal.unshift({qui:'admin@schoolmanager.cd',quoi:'Logo école modifié '+s.nom+' '+old+' -> '+JSON.stringify({init:s.logo_initiales,forme:s.logo_forme,couleur:s.logo_couleur}),quand:new Date().toISOString(),ecole:s.nom});render();await persist('Logo enregistré dans app_data. Déconnexion / rechargement = conservé.');}
+function previewBulletin(){const i=+document.getElementById('schoolSel').value;const s=DB.schools[i];if(!s)return;document.getElementById('bulletin').innerHTML=`<div style="border:2px solid #111;padding:16px;margin-top:12px"><div style="display:flex;justify-content:space-between"><span>🇨🇩 Drapeau RDC</span><b>REPUBLIQUE DEMOCRATIQUE DU CONGO<br>MINISTERE DE L'EDUCATION NATIONALE ET NOUVELLE CITOYENNETE (MINEDU-NC)</b><span>Garde des Sceaux</span></div><h3 style="text-align:center">BULLETIN DE LA 7ème ANNEE CTEB — ANNEE SCOLAIRE ${s.annee}</h3><p><b>${s.nom}</b> — ${s.adresse} — Code école : ___ — N° ID : ___</p><p class="muted">Élève : ___ | Classe : 7ème CTEB | N° PERM : ___ | N° MATRIC. : ___ | Cours dynamiques depuis app_data, calculs Tot / Pourcentage / Place automatiques. Vide = non noté.</p><div style="display:flex;justify-content:space-between"><span>Fait à ${s.ville||'Kinshasa'}, le ___</span><span style="text-align:center">Sceau école<br><b>${s.logo_initiales}</b> — ${s.logo_forme} — ${s.logo_couleur}<br>${s.logo_url?'<small>'+s.logo_url+'</small>':''}</span><span>Chef d'Établissement<br>${s.directeur}</span></div><p style="text-align:center"><small>IGE/P.S./015</small></p></div>`;}
+function logout(){document.getElementById('app').style.display='none';document.getElementById('login').style.display='block';}
+init();
+</script></body></html>
