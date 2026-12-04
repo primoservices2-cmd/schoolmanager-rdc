@@ -1708,7 +1708,7 @@ function InnerApp(){
  const Btn=({children,onClick,variant="primary",type="button",disabled=false}:{children:any,onClick?:any,variant?:string,type?:any,disabled?:boolean})=><button type={type} disabled={disabled||busy} onClick={onClick} className="px-3 py-2 rounded-[10px] text-[13px] font-bold" style={{background:variant==="primary"?"var(--primary)":variant==="ghost"?"transparent":"var(--surface2)",color:variant==="primary"?"white":"var(--ink)",border:variant==="ghost"?"1px solid var(--line)":"1px solid transparent"}}>{children}</button>;
  const AppLogo=({variant="full",size=38}:{variant?:"full"|"shield";size?:number})=>{
    if(variant==="shield") return <div style={{width:size,height:size*1.08,overflow:"hidden",borderRadius:8,flexShrink:0}} aria-hidden="true"><div>SchoolManager RDC</div> alt="" style={{width:size,height:"auto",display:"block"}}/></div>;
-   return <div>SchoolManager RDC</div> alt="Logo officiel SchoolManager RDC — bouclier vert et or avec chapeau de diplômé, livre ouvert et étoile" style={{width:"100%",height:"auto",display:"block"}}/>;
+   return <div>SchoolManager RDC</div>; SchoolManager RDC — bouclier vert et or avec chapeau de diplômé, livre ouvert et étoile" style={{width:"100%",height:"auto",display:"block"}}/>;
  };
  const LogoBadge=({size=44}:{size?:number})=> <SchoolLogoBadge school={currentSchool||{nom:S.nom}} size={size}/>;
  const LogoPickerForSchool=()=>null;
