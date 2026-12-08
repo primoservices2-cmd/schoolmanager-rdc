@@ -1,0 +1,8 @@
+
+/* FIX OEIL - ne doit plus jamais tomber sous le champ */
+span[style*="position:relative"]{position:relative !important;display:block !important}
+input[type="password"], input[type="text"]{position:relative}
+.landing-sophistique input{padding-right:44px}
+.relative{position:relative !important}.absolute{position:absolute !important}.right-2{right:8px !important}.top-1\/2{top:50% !important}.-translate-y-1\/2{transform:translateY(-50%) !important}
+.w-8{width:32px !important}.h-8{height:32px !important}.rounded-lg{border-radius:8px !important}
+.block{display:block !important}.grid{display:grid !important}.place-items-center{place-items:center !important}
