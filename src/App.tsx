@@ -1587,7 +1587,7 @@ export default function App() {
     <div data-safe-area-inset-root style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)" }} className="min-h-screen bg-[var(--bg)]">
       {!loggedIn && (
         <main className="mx-auto flex min-h-screen w-full max-w-[1120px] flex-col items-center justify-center px-4 py-10 sm:px-6">
-          <div className="flex flex-col items-center text-center"><img src={transparentLogoUrl} alt="Logo SchoolManager RDC" className="h-auto w-full max-w-[288px] object-contain sm:max-w-[336px]" /><p className="mt-2 text-[17px] text-[#6B675A]">Gérer son école, simplement</p></div>
+          <img src={transparentLogoUrl} alt="Logo SchoolManager RDC" style={{ width: "160px", maxWidth: "80vw", height: "auto", display: "block", margin: "0 auto", objectFit: "contain" }} />
           <section className="mt-8 w-full max-w-[460px] rounded-2xl border border-[#DDD6BE] bg-white p-5 shadow-[0_10px_30px_rgba(27,77,62,0.08)] sm:p-7" aria-labelledby="login-title">
             <h1 id="login-title" className="sr-only">Connexion</h1>
             <form onSubmit={handleLogin} className="space-y-4">
