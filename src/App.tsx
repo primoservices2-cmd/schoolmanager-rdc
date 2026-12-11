@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
-import logoUrl from "container:///mnt/data/src/assets/fc778df9c074255f-img-u7536797329583828156-1.jpg";
-import drcFlagUrl from "container:///mnt/data/src/assets/25b836daf65e7a47-drapeau_rdc_plat.png";
-import gardeSceauxUrl from "container:///mnt/data/src/assets/51424d2dbe81e171-garde_sceau_centre.png";
-import transparentLogoUrl from "container:///mnt/data/src/assets/3b64544b36f506f5-schoolmanager_logo_transparent.png";
+import logoUrl from "./assets/fc778df9c074255f-img-u7536797329583828156-1.jpg";
+import drcFlagUrl from "./assets/25b836daf65e7a47-drapeau_rdc_plat.png";
+import gardeSceauxUrl from "./assets/51424d2dbe81e171-garde_sceau_centre.png";
+import transparentLogoUrl from "./assets/3b64544b36f506f5-schoolmanager_logo_transparent.png";
 import { BookOpen, Building2, Eye, EyeOff, LogOut, Menu, X, Search, Plus, RefreshCw, Trash2, ArrowLeft, CheckCircle2, AlertTriangle, MapPin, FileText, Clock3, ChevronLeft, ChevronRight, Presentation, Users, ShieldCheck, KeyRound, Archive, History, UserCheck, GraduationCap, Baby, UserPlus, Settings, DoorOpen, Library, Wallet, Pencil, Lock, ClipboardList, FileCheck, Award, Bell } from "lucide-react";
 
 type School = { id: string; name: string; address: string; province: string; city: string; commune: string; arrete: string; document: string; email: string; createdAt: string; status: string; };
