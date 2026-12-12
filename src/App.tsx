@@ -36,6 +36,16 @@ async function saveToSupabase(state) {
     });
   } catch (e) {}
 }
+// --- CHARGEMENT AU DEMARRAGE ---
+// À coller une seule fois, ne pas coller deux fois
+if (typeof window !== "undefined" && !window.__schoolmanager_supabase_loaded) {
+  window.__schoolmanager_supabase_loaded = true;
+  loadFromSupabase().then((remote) => {
+    if (remote && window.__schoolmanager_setState) {
+      window.__schoolmanager_setState(remote);
+    }
+  });
+}
 type School = { id: string; name: string; address: string; province: string; city: string; commune: string; arrete: string; document: string; email: string; createdAt: string; status: string; };
 type AppUser = { id: string; lastName: string; middleName: string; firstName: string; email: string; password: string; schoolId: string; schoolName: string; role: string; status: string; createdAt: string; };
 type Trace = { id: string; actor: string; action: string; school: string; createdAt: string; };
