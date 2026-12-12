@@ -333,6 +333,19 @@ function AdminDocsView() {
 }
 
 export default function App() {
+    // --- SAUVEGARDE AUTO SUPABASE - UNE SEULE FOIS ---
+  useEffect(() => {
+    const timer = setInterval(() => {
+      try {
+        const saved = localStorage.getItem("schoolmanager_state");
+        if (saved) {
+          const s = JSON.parse(saved);
+          if (s && s.ecoles && s.ecoles.length > 0) saveToSupabase(s);
+        }
+      } catch (e) {}
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
   const [loggedIn, setLoggedIn] = useState(false);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [email, setEmail] = useState("");
