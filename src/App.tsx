@@ -4,7 +4,38 @@ import drcFlagUrl from "./assets/25b836daf65e7a47-drapeau_rdc_plat.png";
 import gardeSceauxUrl from "./assets/51424d2dbe81e171-garde_sceau_centre.png";
 import transparentLogoUrl from "./assets/3b64544b36f506f5-schoolmanager_logo_transparent.png";
 import { BookOpen, Building2, Eye, EyeOff, LogOut, Menu, X, Search, Plus, RefreshCw, Trash2, ArrowLeft, CheckCircle2, AlertTriangle, MapPin, FileText, Clock3, ChevronLeft, ChevronRight, Presentation, Users, ShieldCheck, KeyRound, Archive, History, UserCheck, GraduationCap, Baby, UserPlus, Settings, DoorOpen, Library, Wallet, Pencil, Lock, ClipboardList, FileCheck, Award, Bell } from "lucide-react";
+// --- SUPABASE ---
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
+async function loadFromSupabase() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1&select=data`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (rows && rows.length > 0 && rows[0].data) return rows[0].data;
+    return null;
+  } catch (e) { return null; }
+}
+
+async function saveToSupabase(state) {
+  if (!SUPABASE_URL || !SUPABASE_KEY || !state) return;
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1`, {
+      method: "PATCH",
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({ data: state }),
+    });
+  } catch (e) {}
+}
 type School = { id: string; name: string; address: string; province: string; city: string; commune: string; arrete: string; document: string; email: string; createdAt: string; status: string; };
 type AppUser = { id: string; lastName: string; middleName: string; firstName: string; email: string; password: string; schoolId: string; schoolName: string; role: string; status: string; createdAt: string; };
 type Trace = { id: string; actor: string; action: string; school: string; createdAt: string; };
