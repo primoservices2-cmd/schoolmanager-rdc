@@ -4,6 +4,7 @@ import drcFlagUrl from "./assets/25b836daf65e7a47-drapeau_rdc_plat.png";
 import gardeSceauxUrl from "./assets/51424d2dbe81e171-garde_sceau_centre.png";
 import transparentLogoUrl from "./assets/3b64544b36f506f5-schoolmanager_logo_transparent.png";
 import { BookOpen, Building2, Eye, EyeOff, LogOut, Menu, X, Search, Plus, RefreshCw, Trash2, ArrowLeft, CheckCircle2, AlertTriangle, MapPin, FileText, Clock3, ChevronLeft, ChevronRight, Presentation, Users, ShieldCheck, KeyRound, Archive, History, UserCheck, GraduationCap, Baby, UserPlus, Settings, DoorOpen, Library, Wallet, Pencil, Lock, ClipboardList, FileCheck, Award, Bell } from "lucide-react";
+
 // --- SUPABASE ---
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
