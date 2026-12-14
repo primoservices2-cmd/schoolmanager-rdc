@@ -126,9 +126,7 @@ function toApiRecords(collection: string, cache: any) {
   }
   return out;
 }
-  const arr = Array.isArray(cache[collection]) ? cache[collection] : [];
-  return arr.map((it: any) => it && typeof it === "object" && "value" in it ? it : { id: it.id, value: it, created_at: "", updated_at: "" });
-}
+
 const ALIAS: Record<string, string> = { schools: "ecoles", ecoles: "ecoles", students: "eleves", eleves: "eleves", pupils: "eleves", users: "utilisateurs", utilisateurs: "utilisateurs", tutors: "tuteurs", tuteurs: "tuteurs", classes: "classes", rooms: "salles", salles: "salles", courses: "cours", cours: "cours", grades: "notes", notes: "notes", attendances: "presences", presences: "presences", school_fees: "frais", frais: "frais", student_payments: "paiements", paiements: "paiements", expenses: "depenses", depenses: "depenses", subscriptions: "abonnements", abonnements: "abonnements", traces: "traces", emails_sent: "emails_envoyes", emails_envoyes: "emails_envoyes", profile_settings: "parametres", parametres: "parametres" };
 function resolveKey(collection: string, cache: any): string {
   if (Array.isArray(cache[collection])) return collection;
