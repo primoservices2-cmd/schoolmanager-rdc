@@ -103,6 +103,29 @@ async function saveSupabaseCache() {
   await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1`, { method: "PATCH", headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ data: __supabaseCache }) });
 }
 function toApiRecords(collection: string, cache: any) {
+  let arr: any[] = [];
+  if (Array.isArray(cache[collection])) arr = cache[collection];
+  else if (cache[collection] && typeof cache[collection] === "object") arr = Object.values(cache[collection]);
+  if (arr.length === 0) {
+    const schools = Array.isArray(cache.ecoles) ? cache.ecoles : (Array.isArray(cache.schools) ? cache.schools : []);
+    for (const s of schools) {
+      if (Array.isArray(s[collection])) arr.push(...s[collection]);
+      else if (s[collection] && typeof s[collection] === "object") arr.push(...Object.values(s[collection]));
+      if (s.eleves && (collection === "eleves" || collection === "students")) arr.push(...(Array.isArray(s.eleves) ? s.eleves : []));
+      if (s.tuteurs && (collection === "tuteurs" || collection === "tutors")) arr.push(...(Array.isArray(s.tuteurs) ? s.tuteurs : []));
+      if (s.utilisateurs && (collection === "utilisateurs" || collection === "users")) arr.push(...(Array.isArray(s.utilisateurs) ? s.utilisateurs : []));
+    }
+  }
+  const seen = new Set();
+  const out: any[] = [];
+  for (const it of arr) {
+    const id = it && typeof it === "object" ? (it.id || (it.value && it.value.id)) : it;
+    if (id && seen.has(id)) continue;
+    if (id) seen.add(id);
+    out.push(it && typeof it === "object" && "value" in it ? it : { id: (it as any).id, value: it, created_at: "", updated_at: "" });
+  }
+  return out;
+}
   const arr = Array.isArray(cache[collection]) ? cache[collection] : [];
   return arr.map((it: any) => it && typeof it === "object" && "value" in it ? it : { id: it.id, value: it, created_at: "", updated_at: "" });
 }
