@@ -119,7 +119,6 @@ async function callApi(action: string, args: Record<string, any>) {
   const _cache0 = await loadSupabaseCache();
   if (args.collection) args.collection = resolveKey(args.collection as string, _cache0);
   const cache = await loadSupabaseCache();
-  const cache = await loadSupabaseCache();
   const collection = args.collection as string;
   if (action === "records_list") {
     const all = toApiRecords(collection, cache);
