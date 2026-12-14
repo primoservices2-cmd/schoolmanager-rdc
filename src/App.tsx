@@ -106,6 +106,7 @@ function toApiRecords(collection: string, cache: any) {
   return arr.map((it: any) => it && typeof it === "object" && "value" in it ? it : { id: it.id, value: it, created_at: "", updated_at: "" });
 }
 async function callApi(action: string, args: Record<string, any>) {
+    action = action.split(".").join("_");
   const cache = await loadSupabaseCache();
   const collection = args.collection as string;
   if (action === "records_list") {
