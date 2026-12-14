@@ -90,11 +90,50 @@ type ExpenseValidator = { id: string; schoolId: string; schoolName: string; vali
 type ApiRecord<T> = { id: string; value: T; created_at: string; updated_at: string };
 type CurrentUser = { name: string; email: string; role: string; schoolId: string; schoolName: string; userId: string };
 
-async function callApi(action: string, args: Record<string, unknown>) {
-  const res = await fetch("actions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, args }) });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok || json.error) throw new Error(json.error || "Service indisponible. Réessayez.");
-  return json.data;
+let __supabaseCache: any = null;
+async function loadSupabaseCache(): Promise<any> {
+  if (__supabaseCache) return __supabaseCache;
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1&select=data`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } });
+  const json = await res.json().catch(() => []);
+  __supabaseCache = (Array.isArray(json) && json[0] && json[0].data) ? json[0].data : {};
+  return __supabaseCache;
+}
+async function saveSupabaseCache() {
+  await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1`, { method: "PATCH", headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ data: __supabaseCache }) });
+}
+function toApiRecords(collection: string, cache: any) {
+  const arr = Array.isArray(cache[collection]) ? cache[collection] : [];
+  return arr.map((it: any) => it && typeof it === "object" && "value" in it ? it : { id: it.id, value: it, created_at: "", updated_at: "" });
+}
+async function callApi(action: string, args: Record<string, any>) {
+  const cache = await loadSupabaseCache();
+  const collection = args.collection as string;
+  if (action === "records_list") {
+    const all = toApiRecords(collection, cache);
+    return { records: all.slice(0, args.limit || 100), next_cursor: undefined };
+  }
+  if (action === "records_get") {
+    const found = toApiRecords(collection, cache).find((r: any) => r.id === args.id);
+    return found ? found.value : null;
+  }
+  if (action === "records_put" || action === "records_create" || action === "records_replace") {
+    const arr = Array.isArray(cache[collection]) ? [...cache[collection]] : [];
+    const id = args.id || (args.value && (args.value as any).id) || ("id_" + Date.now());
+    const plain = (args.value && typeof args.value === "object" && "value" in (args.value as any)) ? (args.value as any).value : (args.value ?? args);
+    const item = { ...(plain as object), id };
+    const idx = arr.findIndex((x: any) => (x.id || (x.value && x.value.id)) === id);
+    if (idx >= 0) arr[idx] = item; else arr.push(item);
+    cache[collection] = arr;
+    await saveSupabaseCache();
+    return { id };
+  }
+  if (action === "records_delete") {
+    const arr = Array.isArray(cache[collection]) ? cache[collection] : [];
+    cache[collection] = arr.filter((x: any) => (x.id || (x.value && x.value.id)) !== args.id);
+    await saveSupabaseCache();
+    return { deleted: true };
+  }
+  throw new Error("Action inconnue: " + action);
 }
 async function listCollection<T>(collection: string): Promise<ApiRecord<T>[]> {
   const all: ApiRecord<T>[] = []; let cursor: string | undefined;
