@@ -93,13 +93,13 @@ type CurrentUser = { name: string; email: string; role: string; schoolId: string
 let __supabaseCache: any = null;
 async function loadSupabaseCache(): Promise<any> {
   if (__supabaseCache) return __supabaseCache;
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1&select=data`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } });
+  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1&select=data`, { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` } });
   const json = await res.json().catch(() => []);
   __supabaseCache = (Array.isArray(json) && json[0] && json[0].data) ? json[0].data : {};
   return __supabaseCache;
 }
 async function saveSupabaseCache() {
-  await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1`, { method: "PATCH", headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ data: __supabaseCache }) });
+  await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1`, { method: "PATCH", headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ data: __supabaseCache }) });
 }
 function toApiRecords(collection: string, cache: any) {
   const arr = Array.isArray(cache[collection]) ? cache[collection] : [];
