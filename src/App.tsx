@@ -99,14 +99,26 @@ async function loadSupabaseCache(): Promise<any> {
   return __supabaseCache;
 }
 async function saveSupabaseCache() {
+  if (!__supabaseCache || Object.keys(__supabaseCache).length === 0) return;
   await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1`, { method: "PATCH", headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ data: __supabaseCache }) });
 }
 function toApiRecords(collection: string, cache: any) {
   const arr = Array.isArray(cache[collection]) ? cache[collection] : [];
   return arr.map((it: any) => it && typeof it === "object" && "value" in it ? it : { id: it.id, value: it, created_at: "", updated_at: "" });
 }
+const ALIAS: Record<string, string> = { schools: "ecoles", ecoles: "ecoles", students: "eleves", eleves: "eleves", pupils: "eleves", users: "utilisateurs", utilisateurs: "utilisateurs", tutors: "tuteurs", tuteurs: "tuteurs", classes: "classes", rooms: "salles", salles: "salles", courses: "cours", cours: "cours", grades: "notes", notes: "notes", attendances: "presences", presences: "presences", school_fees: "frais", frais: "frais", student_payments: "paiements", paiements: "paiements", expenses: "depenses", depenses: "depenses", subscriptions: "abonnements", abonnements: "abonnements", traces: "traces", emails_sent: "emails_envoyes", emails_envoyes: "emails_envoyes", profile_settings: "parametres", parametres: "parametres" };
+function resolveKey(collection: string, cache: any): string {
+  if (Array.isArray(cache[collection])) return collection;
+  if (ALIAS[collection] && Array.isArray(cache[ALIAS[collection]])) return ALIAS[collection];
+  for (const k in ALIAS) { if (ALIAS[k] === collection && Array.isArray(cache[k])) return k; }
+  return ALIAS[collection] || collection;
+}
 async function callApi(action: string, args: Record<string, any>) {
     action = action.split(".").join("_");
+    action = action.split(".").join("_");
+  const _cache0 = await loadSupabaseCache();
+  if (args.collection) args.collection = resolveKey(args.collection as string, _cache0);
+  const cache = await loadSupabaseCache();
   const cache = await loadSupabaseCache();
   const collection = args.collection as string;
   if (action === "records_list") {
