@@ -91,7 +91,7 @@ type ApiRecord<T> = { id: string; value: T; created_at: string; updated_at: stri
 type CurrentUser = { name: string; email: string; role: string; schoolId: string; schoolName: string; userId: string };
 
 let __supabaseCache: any = null;
-async function loadSupabaseCache(): Promise<any> {
+async function loadSupabaseCache(): Promise<any> { 
   if (__supabaseCache) return __supabaseCache;
   const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1&select=data`, { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` } });
   const json = await res.json().catch(() => []);
