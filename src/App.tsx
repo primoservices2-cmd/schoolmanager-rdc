@@ -691,7 +691,7 @@ const T = (fr: string, en: string) => lang === "en" ? en : fr;
   const [caisseSchoolId, setCaisseSchoolId] = useState("");
   const [caisseYear, setCaisseYear] = useState("2026-2027");
   const [caisseClassId, setCaisseClassId] = useState("");
-  const [caisseTab, setCaisseTab] = useState<"frais" | "paiements" | "irregularites" | "depenses" | {T("Abonnement", "Subscription")} | "historique">("frais");
+  const [caisseTab, setCaisseTab] = useState<"frais" | "paiements" | "irregularites" | "depenses" | "Abonnement" | "historique">("frais");
   const [feeForm, setFeeForm] = useState({ label: "", amount: "", currency: "CDF", classId: "", modality: "Paiement unique", installments: [{ label: "Paiement unique", amount: "", dueDate: "" }] as Array<{ label: string; amount: string; dueDate: string }> });
   const [feeError, setFeeError] = useState("");
   const [feeBusy, setFeeBusy] = useState(false);
