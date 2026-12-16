@@ -2358,14 +2358,14 @@ const T = (fr: string, en: string) => lang === "en" ? en : fr;
     ) : (
       <div className="mt-3 space-y-2">
         {(staffPresList || []).map((u: any) => {
-          const draft = staffPresDrafts[String(u.id)] || { status: "Present", minutes: "0", heureArrivee: "", motifRetard: "", motifRetardAutre: "", motifAbsence: "", detailMotif: "" };
+          const draft = staffPresDrafts[String(u.id)] || { status: "Présent", minutes: "0", heureArrivee: "", motifRetard: "", motifRetardAutre: "", motifAbsence: "", detailMotif: "" };
           const setDraft = (patch: any) => setStaffPresDrafts((prev: any) => ({ ...prev, [String(u.id)]: { ...draft, ...patch } }));
           return (
             <div key={String(u.id)} className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E5E0D5] p-3">
               <div className="min-w-"><p className="text-sm font-bold">{staffDisplayName(u)}</p><p className="text-xs text-[#6B675A]">{String((u as any)?.role || "")}</p></div>
-              {(["Present", "Absent", "Retard"] as const).map((st) => (
-                <button key={st} type="button" onClick={() => setDraft({ status: st })} className={draft.status === st ? "rounded-lg bg-[#1B4D3E] px-3 py-1.5 text-xs font-bold text-white" : "rounded-lg border border-[#1B4D3E] px-3 py-1.5 text-xs font-bold text-[#1B4D3E]"}>{st === "Present" ? "Présent" : st === "Absent" ? "Absent" : "Retard"}</button>
-              ))}
+              {([ "Présent", "Absent", "Retard", "Congé", "Maladie"] as const).map((st) => (
+<button key={st} type="button" onClick={() => setDraft({ status: st })} className={draft.status === st ? "rounded-lg bg-[#1B4D3E] px-3 py-1.5 text-xs font-bold text-white" : "rounded-lg border border-[#1B4D3E] px-3 py-1.5 text-xs font-bold text-[#1B4D3E]"}>{st === "Présent" ? "Présent" : st === "Absent" ? "Absent" : st === "Retard" ? "Retard" : st === "Congé" ? "Congé" : "Maladie"}</button>
+))}
               <input type="time" value={draft.heureArrivee || ""} onChange={(e) => setDraft({ heureArrivee: e.target.value })} className="rounded-lg border border-[#E5E0D5] px-2 py-1.5 text-xs" />
               <input type="number" value={draft.minutes || ""} onChange={(e) => setDraft({ minutes: e.target.value })} className="w-20 rounded-lg border border-[#E5E0D5] px-2 py-1.5 text-xs" placeholder="Min" />
               <input type="text" value={draft.detailMotif || ""} onChange={(e) => setDraft({ detailMotif: e.target.value })} className="min-w- flex-1 rounded-lg border border-[#E5E0D5] px-2 py-1.5 text-xs" placeholder="Motif / détail" />
