@@ -753,6 +753,13 @@ const T = (fr: string, en: string) => lang === "en" ? en : fr;
     { label: "Traces", collection: "traces", count: (traces || []).length, last: etape8LastCreated(traces as any) },
   ];
   const etape8Total = etape8CollectionRows?.reduce((s, r) => s + r.count, 0);
+   // Les noms dérivés stockés (tutorName, titulaireName, teacherName) ont pu être
+  // enregistrés dans l’ancien ordre : on les ré-affiche depuis la fiche source
+  // (tuteur / utilisateur), qui porte les champs séparés, avec le nouvel ordre.
+  const tutorDisplayNameForStudent = (s: Student) => { const t = mergedTutors?.find(x => x.id === s?.tutorId || x.userId === s?.tutorId || (s?.tutorEmail && safeLower(x?.email) === safeLower(s.tutorEmail))); if (t) return fullNameTutor(t); const u = users?.find(x => x.id === s?.tutorId || (s?.tutorEmail && safeLower(x?.email) === safeLower(s.tutorEmail))); if (u) return fullName(u); return s?.tutorName || "—"; };
+  const titulaireDisplayNameForClass = (c: ClassConfig) => { const u = users?.find(x => x.id === c.titulaireId); return u ? fullName(u) : (c.titulaireName || "—"); };
+  const teacherDisplayNameForCourse = (co: Course) => { const u = users?.find(x => x.id === co.teacherId); return u ? fullName(u) : (co.teacherName || "—"); };
+  const titulaireDisplayNameForStudent = (s: Student) => { if (s.titulaireId) { const u = users?.find(x => x.id === s.titulaireId); if (u) return fullName(u); } const cc = findClassForStudent(s); if (cc) return titulaireDisplayNameForClass(cc); if (s.titulaireName) return s.titulaireName; return "—"; };
   const handleTestPersistence = async () => {
     setEtape8TestBusy(true); setEtape8TestResult(""); setEtape8TestError("");
     const before = new Map(etape8CollectionRows?.map(r => [r.collection, r.count]));
@@ -1310,14 +1317,7 @@ const T = (fr: string, en: string) => lang === "en" ? en : fr;
     return { matin, apres };
   };
   const findClassForStudent = (s: Student) => (s.classId ? classes?.find(c => c.id === s.classId) : undefined) || classes?.find(c => c.schoolId === s.schoolId && c.name === (s.className || s.classe) && c.schoolYear === s.schoolYear) || classes?.find(c => c.schoolId === s.schoolId && c.name === (s.className || s.classe)) || null;
-  // Les noms dérivés stockés (tutorName, titulaireName, teacherName) ont pu être
-  // enregistrés dans l’ancien ordre : on les ré-affiche depuis la fiche source
-  // (tuteur / utilisateur), qui porte les champs séparés, avec le nouvel ordre.
-  const tutorDisplayNameForStudent = (s: Student) => { const t = mergedTutors?.find(x => x.id === s?.tutorId || x.userId === s?.tutorId || (s?.tutorEmail && safeLower(x?.email) === safeLower(s.tutorEmail))); if (t) return fullNameTutor(t); const u = users?.find(x => x.id === s?.tutorId || (s?.tutorEmail && safeLower(x?.email) === safeLower(s.tutorEmail))); if (u) return fullName(u); return s?.tutorName || "—"; };
-  const titulaireDisplayNameForClass = (c: ClassConfig) => { const u = users?.find(x => x.id === c.titulaireId); return u ? fullName(u) : (c.titulaireName || "—"); };
-  const teacherDisplayNameForCourse = (co: Course) => { const u = users?.find(x => x.id === co.teacherId); return u ? fullName(u) : (co.teacherName || "—"); };
-  const titulaireDisplayNameForStudent = (s: Student) => { if (s.titulaireId) { const u = users?.find(x => x.id === s.titulaireId); if (u) return fullName(u); } const cc = findClassForStudent(s); if (cc) return titulaireDisplayNameForClass(cc); if (s.titulaireName) return s.titulaireName; return "—"; };
-
+ 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault(); setRoomError("");
     if (!effectiveConfigSchoolId || effectiveConfigSchoolId === "__ALL__") { setRoomError("Choisissez d’abord l’école à configurer."); return; }
