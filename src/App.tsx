@@ -790,12 +790,52 @@ const T = (fr: string, en: string) => lang === "en" ? en : fr;
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const csvCell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const handleExportBackup = () => {
+  const handleExportBackup = async () => {
+  try {
+    const [attendanceNotificationRecs, tutorNotificationRecs, appNotificationRecs, emailRecs, profileSettingRecs] = await Promise.all([
+      listCollection<any>("attendance_notifications"),
+      listCollection<any>("tutor_notifications"),
+      listCollection<any>("notifications"),
+      listCollection<any>("emails_sent"),
+      listCollection<any>("profile_settings"),
+    ]);
     const maskedUsers = (users || [])?.map(u => ({ ...u, password: "***" }));
-    const payload = { app: "SchoolManager RDC", export: "Étape 8 — Sauvegarde", date: new Date().toISOString(), schoolNames: (schools || [])?.map(s => s.name), total: etape8Total, collections: { schools, users: maskedUsers, students, tutors, classes, rooms, courses, grades, attendances, school_fees: fees, student_payments: payments, expenses, subscriptions, traces, bulletin_decisions: decisions, discipline_facts: disciplineFacts, convocations, school_settings: settings, payment_deferrals: deferrals, expense_validators: validators } };
+    const maskedProfileSettings = profileSettingRecs.map(r => ({ ...r.value, password: "***" }));
+    const collections = {
+      schools,
+      users: maskedUsers,
+      students,
+      tutors,
+      classes,
+      rooms,
+      courses,
+      grades,
+      attendances,
+      school_fees: fees,
+      student_payments: payments,
+      expenses,
+      subscriptions,
+      traces,
+      bulletin_decisions: decisions,
+      discipline_facts: disciplineFacts,
+      convocations,
+      school_settings: settings,
+      payment_deferrals: deferrals,
+      expense_validators: validators,
+      attendance_notifications: attendanceNotificationRecs.map(r => r.value),
+      tutor_notifications: tutorNotificationRecs.map(r => r.value),
+      notifications: appNotificationRecs.map(r => r.value),
+      emails_sent: emailRecs.map(r => r.value),
+      profile_settings: maskedProfileSettings,
+    };
+    const total = Object.values(collections).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
+    const payload = { app: "SchoolManager RDC", export: "Étape 8 – Sauvegarde", date: new Date().toISOString(), schoolNames: (schools || [])?.map(s => s.name), total, collections };
     downloadTextFile(`schoolmanager-sauvegarde-${new Date().toISOString()?.slice(0, 10)}.json`, JSON.stringify(payload, null, 2), "application/json");
-    setEtape8ExportMsg(`Sauvegarde JSON exportée : ${etape8Total} enregistrements, mots de passe masqués (***).`);
-  };
+    setEtape8ExportMsg(`Sauvegarde JSON exportée : ${total} enregistrements, 25 collections, mots de passe masqués (***).`);
+  } catch (e: any) {
+    setEtape8ExportMsg(`Export impossible : ${e?.message || e}`);
+  }
+};
   const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
     let header: string[] = []; let lines: Array<Array<string | number>> = []; let filename = "";
     if (kind === "eleves") {
