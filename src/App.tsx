@@ -872,7 +872,23 @@ const handleRestoreBackup = async () => {
   setEtape8ImportError("");
   setEtape8ImportMsg("");
   try {
-    await handleExportBackup();
+    const preservedPasswords = new Map<string, string>();
+for (const name of ["users", "profile_settings"]) {
+  const currentRecs = await listCollection<any>(name);
+  const backupValues = Array.isArray(etape8ImportPreview.payload.collections[name]) ? etape8ImportPreview.payload.collections[name] : [];
+  for (const raw of backupValues) {
+    if (raw?.password !== "***") continue;
+    const current = currentRecs.find((r: any) => String(r.id) === String(raw.id) || String(r.value?.id || "") === String(raw.id) || (raw.email && safeLower(r.value?.email) === safeLower(raw.email)) || (raw.userId && String(r.value?.userId || "") === String(raw.userId)));
+    const statePassword = name === "users" ? users.find((u: any) => String(u.id) === String(raw.id) || (raw.email && safeLower(u.email) === safeLower(raw.email)))?.password : "";
+    const realPassword = current?.value?.password || statePassword;
+    if (!realPassword || realPassword === "***") {
+      throw new Error(`Restauration bloquée avant modification : mot de passe actuel introuvable pour ${raw?.email || raw?.id || name} dans ${name}. Aucune donnée n’a été remplacée.`);
+    }
+    if (raw.id) preservedPasswords.set(`${name}:id:${String(raw.id)}`, realPassword);
+    if (raw.email) preservedPasswords.set(`${name}:email:${safeLower(raw.email)}`, realPassword);
+    if (raw.userId) preservedPasswords.set(`${name}:userId:${String(raw.userId)}`, realPassword);
+  }
+}await handleExportBackup();
     const collections = etape8ImportPreview.payload.collections;
     const expectedCollections = ["schools", "users", "students", "tutors", "classes", "rooms", "courses", "grades", "attendances", "school_fees", "student_payments", "expenses", "subscriptions", "traces", "bulletin_decisions", "discipline_facts", "convocations", "school_settings", "payment_deferrals", "expense_validators", "attendance_notifications", "tutor_notifications", "notifications", "emails_sent", "profile_settings"];
     for (const name of expectedCollections) {
@@ -882,8 +898,7 @@ const handleRestoreBackup = async () => {
         const value = raw && typeof raw === "object" ? { ...raw } : { value: raw };
         const id = String(value.id ?? `restore-${name}-${index + 1}`);
         if ((name === "users" || name === "profile_settings") && value.password === "***") {
-          const current = currentRecs.find((r: any) => String(r.id) === id || (value.email && String(r.value?.email || "").toLowerCase() === String(value.email).toLowerCase()) || (value.userId && String(r.value?.userId || "") === String(value.userId)));
-          if (current?.value?.password) value.password = current.value.password;
+          const preserved = preservedPasswords.get(`${name}:id:${id}`) || (value.email ? preservedPasswords.get(`${name}:email:${safeLower(value.email)}`) : "") || (value.userId ? preservedPasswords.get(`${name}:userId:${String(value.userId)}`) : ""); if (!preserved || preserved === "***") throw new Error(`Restauration bloquée : mot de passe conservé introuvable pour ${value.email || id} dans ${name}.`); value.password = preserved;
         }
         if (value.id == null) value.id = id;
         return { id, value };
