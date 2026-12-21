@@ -1654,7 +1654,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
     } catch (err) { setUserFormError(err instanceof Error ? err.message : "Création impossible."); } finally { setUserFormBusy(false); }
   };
 
-  const  = async (u: AppUser) => {
+  const handleConfirmRole = async (u: AppUser) => { if (!isSuperAdmin && normRole(roleEditValue).includes("super")) { setActionMsg("Seul le super-admin peut attribuer le rôle super-admin."); setConfirmRoleId(null); return; }
     const rec = userRecords?.find(r => r.value.id === u.id); if (!rec || !roleEditValue || roleEditValue === u.role) { setConfirmRoleId(null); return; }
     setUserBusyId(u.id);
     try {
