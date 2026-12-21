@@ -547,8 +547,8 @@ const T = (fr: string, en: string) => lang === "en" ? en : fr;
     if (!currentUser) return [] as EmailSent[];
     if (normRole(currentUser.role) === "super-admin") return emailsSent;
     if (normRole(currentUser.role) === "tuteur") return [] as EmailSent[];
-    return emailsSent?.filter(e => e.schoolId === currentUser.schoolId);
-  }, [emailsSent, currentUser]);
+    const freshUser = (users || []).find((u: any) => (currentUser?.id && u.id === currentUser.id) || (currentUser?.email && safeLower(u.email) === safeLower(currentUser.email))) || currentUser; const roleKey = normRole(freshUser.role).normalize("NFD").replace(/[\u0300-\u036f]/g, ""); const authorizedIds = ["promoteur", "directeur", "prefet", "secretaire"].includes(roleKey) ? Array.from(new Set([freshUser.schoolId, ...(((freshUser as any)?.schoolIds) || [])].filter(Boolean))) : (freshUser.schoolId ? [freshUser.schoolId] : []); return emailsSent?.filter(e => authorizedIds.includes(e.schoolId));
+  }, [emailsSent, currentUser, users]);
   const filteredEmailsSent = useMemo(() => {
     const q = safeLower(emailSearch);
     return visibleEmailsSent?.filter(e => {
