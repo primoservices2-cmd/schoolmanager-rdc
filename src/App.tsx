@@ -1104,8 +1104,8 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
   const isTeacher = normRole(currentUser?.role) === "enseignant";
   // parseMaxima est défini au niveau du fichier (voir plus haut) : il ne lit
   // jamais le « 1 » de « 1ère P » comme un maxima.
-  const effectiveNotesSchoolId = isSuperAdmin ? notesSchoolId : (currentUser?.schoolId || "");
-  const effectiveBulletinSchoolId = isSuperAdmin ? bulletinSchoolId : (currentUser?.schoolId || "");
+  const effectiveNotesSchoolId = isSuperAdmin ? notesSchoolId : activeSchoolIdEffective;
+  const effectiveBulletinSchoolId = isSuperAdmin ? bulletinSchoolId : activeSchoolIdEffective;
   const notesClasses = useMemo(() => (classes || [])?.filter(c => c && c.schoolId === effectiveNotesSchoolId && c.status !== "Archivée")?.sort((a, b) => (a?.name || "")?.localeCompare(b?.name || "", "fr")), [classes, effectiveNotesSchoolId]);
   const notesCourses = useMemo(() => (courses || [])?.filter(c => c && c.classId === notesClassId && c.schoolId === effectiveNotesSchoolId)?.sort((a, b) => (a?.name || "")?.localeCompare(b?.name || "", "fr")), [courses, notesClassId, effectiveNotesSchoolId]);
   const selectedNotesCourse = (courses || [])?.find(c => c && c.id === notesCourseId) || null;
@@ -1270,7 +1270,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
   const isPresAuthority = !!currentUser && ["super-admin", "promoteur", "directeur", "prefet"].includes(normRole(currentUser.role));
   const canAccessPresences = !!currentUser && ["super-admin", "promoteur", "directeur", "prefet", "directeur de discipline", "secretaire", "directeur des etudes", "enseignant", "tuteur"].includes(normRole(currentUser.role));
   const canEditPresences = canAccessPresences && !isTuteur;
-  const effectivePresSchoolId = isSuperAdmin ? presSchoolId : (currentUser?.schoolId || "");
+  const effectivePresSchoolId = isSuperAdmin ? presSchoolId : activeSchoolIdEffective;
   const presSchool = (schools || [])?.find(s => s && s.id === effectivePresSchoolId) || null;
   const teacherClassIds = useMemo(() => { if (!currentUser || normRole(currentUser.role) !== "enseignant") return [] as string[]; const fromTitulaire = (classes || [])?.filter(c => c && c.titulaireId === currentUser.userId)?.map(c => c.id); const fromCourses = (courses || [])?.filter(c => c && c.teacherId === currentUser.userId)?.map(c => c.classId); return Array.from(new Set([...(fromTitulaire || []), ...(fromCourses || [])]?.filter(Boolean))); }, [classes, courses, currentUser]);
   const presClasses = useMemo(() => { const base = (classes || [])?.filter(c => c && c.schoolId === effectivePresSchoolId && c.status !== "Archivée"); if (normRole(currentUser?.role) === "enseignant") return base?.filter(c => teacherClassIds.includes(c.id)); return base?.sort((a, b) => safeTrim(a?.name)?.localeCompare(safeTrim(b?.name), "fr")); }, [classes, effectivePresSchoolId, currentUser, teacherClassIds]);
@@ -1377,7 +1377,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
   const canManageFees = !!currentUser && ["super-admin", "promoteur", "directeur", "prefet", "secretaire"].includes(normRole(currentUser.role));
   const canEncodeExpense = !!currentUser && ["super-admin", "promoteur", "directeur", "prefet", "secretaire", "comptable"].includes(normRole(currentUser.role));
   const canRecordPayment = !!currentUser && ["super-admin", "promoteur", "directeur", "prefet", "secretaire", "comptable"].includes(normRole(currentUser.role));
-  const effectiveCaisseSchoolId = isSuperAdmin ? (caisseSchoolId || "") : (currentUser?.schoolId || "");
+  const effectiveCaisseSchoolId = isSuperAdmin ? (caisseSchoolId || "") : activeSchoolIdEffective;
   const effectiveCaisseSchool = (schools || [])?.find(s => s && s.id === effectiveCaisseSchoolId) || null;
   const caisseClasses = useMemo(() => (classes || [])?.filter(c => c && c.schoolId === effectiveCaisseSchoolId && c.status !== "Archivée")?.sort((a, b) => safeTrim(a?.name)?.localeCompare(safeTrim(b?.name), "fr")), [classes, effectiveCaisseSchoolId]);
   const caisseFees = useMemo(() => (fees || [])?.filter(f => f && f.schoolId === effectiveCaisseSchoolId && (!caisseYear || f.schoolYear === caisseYear) && (!caisseClassId || f.classId === caisseClassId || f.classId === "" || f.classId === "__ALL__"))?.sort((a, b) => safeTrim(a?.label)?.localeCompare(safeTrim(b?.label), "fr")), [fees, effectiveCaisseSchoolId, caisseYear, caisseClassId]);
@@ -1403,7 +1403,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
   const caisseIrregularByClass = useMemo(() => { const map = new Map<string, typeof caisseIrregularities>(); for (const it of (caisseIrregularities || [])) { const k = it.className || "—"; if (!map.has(k)) map.set(k, []); map.get(k)!.push(it); } return Array.from(map.entries()); }, [caisseIrregularities]);
   const caisseBalance = useMemo(() => { const encCDF = (payments || [])?.filter(p => p && p.schoolId === effectiveCaisseSchoolId && (!caisseYear || p.schoolYear === caisseYear))?.filter(p => safeTrim(p?.currency) === "CDF")?.reduce((s, p) => s + safeNum(p?.amount), 0); const encUSD = (payments || [])?.filter(p => p && p.schoolId === effectiveCaisseSchoolId && (!caisseYear || p.schoolYear === caisseYear))?.filter(p => safeTrim(p?.currency) === "USD")?.reduce((s, p) => s + safeNum(p?.amount), 0); const depCDF = (expenses || [])?.filter(e => e && e.schoolId === effectiveCaisseSchoolId && (!caisseYear || e.schoolYear === caisseYear) && e.status === "Validée")?.filter(e => safeTrim(e?.currency) === "CDF")?.reduce((s, e) => s + safeNum(e?.amount), 0); const depUSD = (expenses || [])?.filter(e => e && e.schoolId === effectiveCaisseSchoolId && (!caisseYear || e.schoolYear === caisseYear) && e.status === "Validée")?.filter(e => safeTrim(e?.currency) === "USD")?.reduce((s, e) => s + safeNum(e?.amount), 0); return { encCDF, encUSD, depCDF, depUSD, balCDF: encCDF - depCDF, balUSD: encUSD - depUSD }; }, [payments, expenses, effectiveCaisseSchoolId, caisseYear]);
   const subscriptionForCaisseSchool = (subscriptions || [])?.find(s => s && s.schoolId === effectiveCaisseSchoolId) || null;
-  const subscriptionAlerts = useMemo(() => { const out: Array<{ sub: Subscription; daysLeft: number; urgent: boolean }> = []; for (const sub of (subscriptions || [])) { if (!sub || sub.status !== "Active") continue; if (!isSuperAdmin && currentUser && sub.schoolId !== currentUser.schoolId) continue; if (!safeTrim(sub?.expiryDate || "")) continue; const exp = new Date(safeTrim(sub?.expiryDate || "") + "T00:00:00"); const today = new Date(); today.setHours(0, 0, 0, 0); const daysLeft = Math.ceil((exp.getTime() - today.getTime()) / 86400000); const threshold = safeTrim(sub?.type) === "Mensuel" ? 10 : 30; if (daysLeft <= threshold) out.push({ sub, daysLeft, urgent: daysLeft <= threshold }); } return out; }, [subscriptions, isSuperAdmin, currentUser]); const pendingExpensesCount = (expenses || []).filter((e: any) => e && e.status !== "Validée" && e.status !== "Refusée" && (isSuperAdmin || !currentUser || e.schoolId === currentUser.schoolId)).length;
+  const subscriptionAlerts = useMemo(() => { const out: Array<{ sub: Subscription; daysLeft: number; urgent: boolean }> = []; for (const sub of (subscriptions || [])) { if (!sub || sub.status !== "Active") continue; if (!isSuperAdmin && currentUser && !authorizedSchoolIdsForCurrent.includes(sub.schoolId)) continue; if (!safeTrim(sub?.expiryDate || "")) continue; const exp = new Date(safeTrim(sub?.expiryDate || "") + "T00:00:00"); const today = new Date(); today.setHours(0, 0, 0, 0); const daysLeft = Math.ceil((exp.getTime() - today.getTime()) / 86400000); const threshold = safeTrim(sub?.type) === "Mensuel" ? 10 : 30; if (daysLeft <= threshold) out.push({ sub, daysLeft, urgent: daysLeft <= threshold }); } return out; }, [subscriptions, isSuperAdmin, currentUser, authorizedSchoolIdsForCurrent.join("|")]); const pendingExpensesCount = (expenses || [])?.filter((e: any) => e && e.status !== "Validée" && e.status !== "Refusée" && (isSuperAdmin || !currentUser || e.schoolId === activeSchoolIdEffective)).length;
   const backupTime = lastBackupAt ? new Date(lastBackupAt).getTime() : 0; const backupAlert = isSuperAdmin && (!backupTime || Date.now() - backupTime > 7 * 24 * 60 * 60 * 1000); const caisseAlertsForSchool = useMemo(() => (subscriptionAlerts || [])?.filter(a => !effectiveCaisseSchoolId || a.sub.schoolId === effectiveCaisseSchoolId), [subscriptionAlerts, effectiveCaisseSchoolId]);
   const caisseMovements = useMemo(() => { const pays = (payments || [])?.filter(p => p && p.schoolId === effectiveCaisseSchoolId && (!caisseYear || p.schoolYear === caisseYear))?.map(p => ({ key: `pay-${p.id}`, date: safeTrim(p?.date || p?.createdAt || ""), label: `Encaissement — ${safeTrim(p?.feeLabel || "")} — ${safeTrim(p?.installmentLabel || "")} — ${fullNameStudent((students || [])?.find(s => s && s.id === p.studentId) || null)}`, amount: safeNum(p?.amount), currency: safeTrim(p?.currency || ""), kind: "Encaissement", by: safeTrim(p?.createdBy || ""), ref: safeTrim(p?.receipt || "") })); const deps = (expenses || [])?.filter(e => e && e.schoolId === effectiveCaisseSchoolId && (!caisseYear || e.schoolYear === caisseYear) && e.status === "Validée")?.map(e => ({ key: `exp-${e.id}`, date: safeTrim(e?.date || e?.createdAt || ""), label: `Dépense validée — ${safeTrim(e?.label || "")} — ${safeTrim(e?.category || "")}`, amount: -safeNum(e?.amount), currency: safeTrim(e?.currency || ""), kind: "Dépense", by: safeTrim(e?.validatedBy || e?.createdBy || ""), ref: safeTrim(e?.id || "") })); return [...(pays || []), ...(deps || [])]?.sort((a, b) => safeTrim(b?.date)?.localeCompare(safeTrim(a?.date))); }, [payments, expenses, effectiveCaisseSchoolId, caisseYear, students]);
   const setFeeModality = (modality: string) => { const labels = modality === "3 trimestres" ? ["Trimestre 1", "Trimestre 2", "Trimestre 3"] : modality === "4 tranches" ? ["Tranche 1", "Tranche 2", "Tranche 3", "Tranche 4"] : ["Paiement unique"]; const total = parseMaxInt(feeForm.amount); const per = labels.length > 0 && total > 0 ? Math.floor(total / labels.length) : 0; setFeeForm(prev => ({ ...prev, modality, installments: labels?.map((label, i) => ({ label, amount: total > 0 ? String(i === labels.length - 1 ? total - per * (labels.length - 1) : per) : (prev.installments[i]?.amount || ""), dueDate: prev.installments[i]?.dueDate || "" })) })); setFeeConfirm(false); };
@@ -1487,7 +1487,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
   };
   const logout = () => { setLoggedIn(false); setCurrentUser(null); setEmail(""); setPassword(""); setSelectedId(null); setSelectedStudentId(null); setSelectedTutorDetailId(null); setSuccess(null); setUserSuccess(null); setStudentSuccess(null); setMenuOpen(false); setView("dashboard"); };
   // Étape 4 — helpers / handlers configuration
-  const effectiveConfigSchoolId = isSuperAdmin ? configSchoolId : (currentUser?.schoolId || "");
+  const effectiveConfigSchoolId = isSuperAdmin ? configSchoolId : activeSchoolIdEffective;
   const effectiveConfigSchool = schools?.find(s => s.id === effectiveConfigSchoolId) || null;
   const configClasses = useMemo(() => classes?.filter(c => !effectiveConfigSchoolId || c.schoolId === effectiveConfigSchoolId), [classes, effectiveConfigSchoolId]);
   const configRooms = useMemo(() => rooms?.filter(r => !effectiveConfigSchoolId || r.schoolId === effectiveConfigSchoolId), [rooms, effectiveConfigSchoolId]);
@@ -1636,12 +1636,12 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
     if (!lastName || !firstName || !emailU || !userForm.password || !userForm.role) { setUserFormError("Nom, Prénom, Email, Mot de passe et Rôle sont obligatoires."); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailU)) { setUserFormError("Entrez une adresse e-mail valide pour l’utilisateur."); return; }
     if (userForm.password.length < 6) { setUserFormError("Le mot de passe doit contenir au moins 6 caractères."); return; }
-    if (userForm.role !== "Super-admin" && !userForm.schoolId) { setUserFormError("Choisissez l’école de l’utilisateur."); return; }
+    if (isSuperAdmin && userForm.role !== "Super-admin" && !userForm.schoolId) { setUserFormError("Choisissez l'école de l'utilisateur."); return; }
     if (users.some(u => safeLower(u?.email) === emailU)) { setUserFormError("Un utilisateur avec cet email existe déjà."); return; }
     setUserFormBusy(true);
     try {
       const fresh = await listCollection<AppUser>("users"); const newId = nextUserId(fresh?.map(r => r.value));
-      const schoolId = isSuperAdmin ? (userForm.schoolId || "__ALL__") : (currentUser?.schoolId || userForm.schoolId || "__ALL__");
+      const schoolId = isSuperAdmin ? (userForm.schoolId || "__ALL__") : activeSchoolIdEffective;
       const schoolName = schoolId === "__ALL__" ? "Toutes les écoles" : (schools?.find(s => s.id === schoolId)?.name || "");
       const value: AppUser = { id: newId, lastName, middleName: normUpper(userForm.middleName), firstName, email: emailU, password: userForm.password, schoolId, schoolName, role: userForm.role, status: "Actif", createdAt: new Date().toISOString() };
       await callApi("records.create", { collection: "users", value, idempotency_key: `user-${Date.now()}-${Math.random().toString(36)?.slice(2)}` });
@@ -1693,7 +1693,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
   const handleCreateStudent = async (e: React.FormEvent) => {
     e.preventDefault(); setStudentFormError(""); setStudentSuccess(null); setActionMsg("");
     const lastName = normUpper(studentForm.lastName); const firstName = capName(studentForm.firstName);
-    const effectiveSchoolId = isSuperAdmin ? studentForm.schoolId : (currentUser?.schoolId || "");
+    const effectiveSchoolId = isSuperAdmin ? studentForm.schoolId : activeSchoolIdEffective;
     if (!lastName || !firstName || !studentForm.sexe || !studentForm.birthDate || !studentForm.classId) { setStudentFormError("Nom, Prénom, Sexe, Date de naissance et Classe sont obligatoires."); return; }
     if (!effectiveSchoolId || effectiveSchoolId === "__ALL__") { setStudentFormError("Choisissez l’école de l’élève."); return; }
     const selectedClass = inscriptionClasses?.find(c => c.id === studentForm.classId) || classes?.find(c => c.id === studentForm.classId) || null;
@@ -1790,17 +1790,17 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
     if (isSuperAdmin) {
       if (studentForm.schoolId) scoped = mergedTutors?.filter(t => t.schoolId === studentForm.schoolId || students.some(s => s.schoolId === studentForm.schoolId && (safeLower(s?.tutorEmail) === safeLower(t?.email) || s.tutorId === t.id || s.tutorId === t.userId)));
     } else if (currentUser) {
-      scoped = mergedTutors?.filter(t => t.schoolId === currentUser.schoolId || students.some(s => s.schoolId === currentUser.schoolId && (safeLower(s?.tutorEmail) === safeLower(t?.email) || s.tutorId === t.id || s.tutorId === t.userId)));
+      scoped = mergedTutors?.filter(t => t.schoolId === activeSchoolIdEffective || students.some(s => s.schoolId === activeSchoolIdEffective && (safeLower(s?.tutorEmail) === safeLower(t?.email) || s.tutorId === t.id || s.tutorId === t.userId)));
     }
     if (!q) return [...scoped]?.sort(comparePerson);
     return scoped?.filter(t => safeLower(`${fullNameTutor(t)} ${t.phone} ${t.email}`).includes(q))?.sort(comparePerson);
-  }, [mergedTutors, tutorSearch, isSuperAdmin, studentForm.schoolId, currentUser, students]);
+  }, [mergedTutors, tutorSearch, isSuperAdmin, studentForm.schoolId, currentUser, students, activeSchoolIdEffective]);
   const classOptions = useMemo(() => Array.from(new Set([...students?.map(s => s.className || s.classe), ...classes?.map(c => c.name)]?.filter(Boolean)))?.sort(), [students, classes]);
   const inscriptionClasses = useMemo(() => {
-    const effSchool = isSuperAdmin ? studentForm.schoolId : (currentUser?.schoolId || "");
+    const effSchool = isSuperAdmin ? studentForm.schoolId : activeSchoolIdEffective;
     if (!effSchool || effSchool === "__ALL__") return [];
     return classes?.filter(c => c.schoolId === effSchool && c.status !== "Archivée")?.sort((a, b) => a.name?.localeCompare(b.name, "fr"));
-  }, [classes, studentForm.schoolId, isSuperAdmin, currentUser]);
+  }, [classes, studentForm.schoolId, isSuperAdmin, currentUser, activeSchoolIdEffective]);
   const selected = schools?.find(s => s.id === selectedId) || null;
   const selectedRecord = records?.find(r => r.value.id === selectedId);
   const selectedStudent = students?.find(s => s.id === selectedStudentId) || null;
