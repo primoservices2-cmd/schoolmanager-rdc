@@ -1321,7 +1321,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
     const sid = (u as any)?.schoolId || (u as any)?.schoolName || "";
     const role = String((u as any)?.role || "").toLowerCase();
     if (!effectivePresSchoolId) return false;
-    if (sid !== effectivePresSchoolId) return false;
+    if (sid !== effectivePresSchoolId && !(((u as any)?.schoolIds) || []).includes(effectivePresSchoolId)) return false;
     if (role === "tuteur" || role === "super_admin" || role === "super-admin" || role === "parent") return false;
     return true;
   });
