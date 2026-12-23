@@ -245,18 +245,18 @@ function safeCourseMaxPair(course: any): { maxPeriode: number; maxExamen: number
 const NIVEAUX = ["Maternelle", "Primaire", "Secondaire", "Humanités", "CTEB"];
 const VACATIONS = ["Matin", "Après-midi"];
 const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
-const ROLES: Array<{ value: string; permission: string }> = [
-  { value: "Super-admin", permission: "Accède à toutes les écoles et gère tous les utilisateurs." },
-  { value: "Promoteur", permission: "Gère sa seule école : organisation, décisions et suivi." },
-  { value: "Directeur", permission: "Gère sa seule école : pilotage, personnel et activités." },
-  { value: "Préfet", permission: "Gère sa seule école : vie scolaire et encadrement." },
-  { value: "Secrétaire", permission: "Configuration, inscriptions et documents de son école." },
-  { value: "Comptable", permission: "Encode la caisse de son école, mais ne valide pas seul." },
-  { value: "Directeur des études", permission: "Suit l’évolution des élèves et l’orientation." },
-  { value: "Directeur de discipline", permission: "Suit la présence et la discipline dans son école." },
-  { value: "Enseignant", permission: "Saisit les notes une fois, dans son école. Il ne modifie pas une note déjà saisie." },
-  { value: "Intendant", permission: "Gère la logistique et le matériel de son école." },
-  { value: "Tuteur", permission: "Ne voit que ses enfants et leurs informations." },
+const ROLES: Array<{ value: string; labelEn: string; permission: string; permissionEn: string }> = [
+  { value: "Super-admin", labelEn: "Super-admin", permission: "Accède à toutes les écoles et gère tous les utilisateurs.", permissionEn: "Accesses all schools and manages all users." },
+  { value: "Promoteur", labelEn: "Promoter", permission: "Gère sa seule école : organisation, décisions et suivi.", permissionEn: "Manages only their school: organization, decisions and follow-up." },
+  { value: "Directeur", labelEn: "Director", permission: "Gère sa seule école : pilotage, personnel et activités.", permissionEn: "Manages only their school: leadership, staff and activities." },
+  { value: "Préfet", labelEn: "Prefect", permission: "Gère sa seule école : vie scolaire et encadrement.", permissionEn: "Manages only their school: school life and supervision." },
+  { value: "Secrétaire", labelEn: "Secretary", permission: "Configuration, inscriptions et documents de son école.", permissionEn: "Configuration, enrolments and documents for their school." },
+  { value: "Comptable", labelEn: "Accountant", permission: "Encode la caisse de son école, mais ne valide pas seul.", permissionEn: "Enters cash transactions for their school, but does not validate alone." },
+  { value: "Directeur des études", labelEn: "Director of studies", permission: "Suit l’évolution des élèves et l’orientation.", permissionEn: "Monitors pupils' progress and guidance." },
+  { value: "Directeur de discipline", labelEn: "Director of discipline", permission: "Suit la présence et la discipline dans son école.", permissionEn: "Monitors attendance and discipline in their school." },
+  { value: "Enseignant", labelEn: "Teacher", permission: "Saisit les notes une fois, dans son école. Il ne modifie pas une note déjà saisie.", permissionEn: "Enters grades once, in their school. They do not modify a grade that has already been entered." },
+  { value: "Intendant", labelEn: "Facilities manager", permission: "Gère la logistique et le matériel de son école.", permissionEn: "Manages logistics and equipment for their school." },
+  { value: "Tuteur", labelEn: "Guardian", permission: "Ne voit que ses enfants et leurs informations.", permissionEn: "Only sees their children and their information." },
 ];
 const MULTI_SCHOOL_ROLES = ["promoteur", "directeur", "prefet", "secretaire"]; function normAccessKey(v: unknown) { return safeTrim(v).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " "); } function isMultiSchoolEligibleRole(role: unknown) { return MULTI_SCHOOL_ROLES.includes(normAccessKey(role)); } function authorizedSchoolIds(user: AppUser | null | undefined): string[] { if (!user) return []; const ids = [user.schoolId, ...(Array.isArray(user.schoolIds) ? user.schoolIds : [])].map((id) => safeTrim(id)).filter(Boolean); return Array.from(new Set(ids)); } function canAccessSchool(user: AppUser | null | undefined, schoolId: string) { if (!user || !schoolId) return false; if (normAccessKey(user.role) === "super-admin") return true; return authorizedSchoolIds(user).includes(schoolId); } function isMultiSchoolUser(user: AppUser | null | undefined) { return authorizedSchoolIds(user).length > 1; } function normUpper(v: unknown) { return safeTrim(v).toLocaleUpperCase("fr-FR"); }
 function capName(v: unknown) { const t = safeTrim(v).toLowerCase(); return t ? t.charAt(0).toLocaleUpperCase("fr-FR") + t?.slice(1) : ""; }
@@ -2050,9 +2050,9 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
                   </section>
 
                   <section className="rounded-2xl border border-[#DDD6BE] bg-white p-5 sm:p-6">
-                    <div className="flex items-center gap-2"><ShieldCheck size={20} className="text-[#C9A227]" /><h2 className="font-serif-display text-xl font-bold text-[#1B4D3E]">Permissions par rôle</h2></div>
-                    <p className="mt-1 text-sm text-[#6B675A]">Ce que chaque rôle peut faire, en langage simple.</p>
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{ROLES?.map(r => <article key={r.value} className="rounded-xl border border-[#E6DFC8] bg-[#F5EFE0] p-4"><h3 className="font-bold text-[#1B4D3E]">{r.value}</h3><p className="mt-1 text-sm leading-6 text-[#22271F]">{r.permission}</p></article>)}</div>
+                    <div className="flex items-center gap-2"><ShieldCheck size={20} className="text-[#C9A227]" /><h2 className="font-serif-display text-xl font-bold text-[#1B4D3E]">{T("Permissions par rôle", "Permissions by role")}</h2></div>
+                    <p className="mt-1 text-sm text-[#6B675A]">{T("Ce que chaque rôle peut faire, en langage simple.", "What each role can do, in simple language.")}</p>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{ROLES?.map(r => <article key={r.value} className="rounded-xl border border-[#E6DFC8] bg-[#F5EFE0] p-4"><h3 className="font-bold text-[#1B4D3E]">{T(r.value, r.labelEn)}</h3><p className="mt-1 text-sm leading-6 text-[#22271F]">{T(r.permission, r.permissionEn)}</p></article>)}</div>
                   </section>
 
                   <section className="rounded-2xl border border-[#DDD6BE] bg-white p-5 sm:p-6">
