@@ -1693,24 +1693,24 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
     e.preventDefault(); setStudentFormError(""); setStudentSuccess(null); setActionMsg("");
     const lastName = normUpper(studentForm.lastName); const firstName = capName(studentForm.firstName);
     const effectiveSchoolId = isSuperAdmin ? studentForm.schoolId : (authorizedSchoolIdsForCurrent.includes(studentForm.schoolId) ? studentForm.schoolId : activeSchoolIdEffective);
-    if (!lastName || !firstName || !studentForm.sexe || !studentForm.birthDate || !studentForm.classId) { setStudentFormError("Nom, Prénom, Sexe, Date de naissance et Classe sont obligatoires."); return; }
-    if (!effectiveSchoolId || effectiveSchoolId === "__ALL__") { setStudentFormError("Choisissez l’école de l’élève."); return; }
+    if (!lastName || !firstName || !studentForm.sexe || !studentForm.birthDate || !studentForm.classId) { setStudentFormError(T("Nom, Prénom, Sexe, Date de naissance et Classe sont obligatoires.", "Last name, First name, Gender, Date of birth and Class are required.")); return; }
+    if (!effectiveSchoolId || effectiveSchoolId === "__ALL__") { setStudentFormError(T("Choisissez l'école de l'élève.", "Choose the student's school.")); return; }
     const selectedClass = inscriptionClasses?.find(c => c.id === studentForm.classId) || classes?.find(c => c.id === studentForm.classId) || null;
-    if (!selectedClass || selectedClass.schoolId !== effectiveSchoolId) { setStudentFormError("Aucune classe configurée pour cette école. Allez dans Configuration école > Classes, créez une classe, puis revenez inscrire."); return; }
+    if (!selectedClass || selectedClass.schoolId !== effectiveSchoolId) { setStudentFormError(T("Aucune classe configurée pour cette école. Allez dans Configuration école > Classes, créez une classe, puis revenez inscrire.", "No class set up for this school. Go to School setup > Classes, create a class, then come back to register.")); return; }
     const schoolName = selectedClass.schoolName || schools?.find(s => s.id === effectiveSchoolId)?.name || currentUser?.schoolName || "";
     let tutor: Tutor | null = null;
     let tutorUserId = "";
     if (tutorMode === "existing") {
-      if (!selectedTutorId) { setStudentFormError("Choisissez un tuteur existant ou créez un nouveau tuteur."); return; }
+      if (!selectedTutorId) { setStudentFormError(T("Choisissez un tuteur existant ou créez un nouveau tuteur.", "Choose an existing guardian or create a new guardian.")); return; }
       tutor = mergedTutors?.find(t => t.id === selectedTutorId) || null;
-      if (!tutor) { setStudentFormError("Tuteur introuvable. Choisissez un autre tuteur."); return; }
+      if (!tutor) { setStudentFormError(T("Tuteur introuvable. Choisissez un autre tuteur.", "Guardian not found. Choose another guardian.")); return; }
       tutorUserId = tutor.userId;
     } else {
       const tLast = normUpper(tutorForm.lastName); const tFirst = capName(tutorForm.firstName); const tEmail = safeLower(tutorForm.email);
-      if (!tLast || !tFirst || !safeTrim(tutorForm.phone) || !tEmail || !tutorForm.password) { setStudentFormError("Pour un nouveau tuteur : Nom, Prénom, Téléphone, Email et Mot de passe sont obligatoires."); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tEmail)) { setStudentFormError("Entrez une adresse e-mail valide pour le tuteur."); return; }
-      if (tutorForm.password.length < 6) { setStudentFormError("Le mot de passe du tuteur doit contenir au moins 6 caractères."); return; }
-      if (users.some(u => safeLower(u?.email) === tEmail) || tutors.some(t => safeLower(t?.email) === tEmail)) { setStudentFormError("Un utilisateur ou un tuteur avec cet email existe déjà. Choisissez le tuteur existant."); return; }
+      if (!tLast || !tFirst || !safeTrim(tutorForm.phone) || !tEmail || !tutorForm.password) { setStudentFormError(T("Pour un nouveau tuteur : Nom, Prénom, Téléphone, Email et Mot de passe sont obligatoires.", "For a new guardian: Last name, First name, Phone, Email and Password are required.")); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tEmail)) { setStudentFormError(T("Entrez une adresse e-mail valide pour le tuteur.", "Enter a valid email address for the guardian.")); return; }
+      if (tutorForm.password.length < 6) { setStudentFormError(T("Le mot de passe du tuteur doit contenir au moins 6 caractères.", "The guardian password must contain at least 6 characters.")); return; }
+      if (users.some(u => safeLower(u?.email) === tEmail) || tutors.some(t => safeLower(t?.email) === tEmail)) { setStudentFormError(T("Un utilisateur ou un tuteur avec cet email existe déjà. Choisissez le tuteur existant.", "A user or guardian with this email already exists. Choose the existing guardian.")); return; }
     }
     setStudentFormBusy(true);
     try {
@@ -1718,7 +1718,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
         const tEmail = safeLower(tutorForm.email);
         const freshUsers = await listCollection<AppUser>("users");
         const freshTutors = await listCollection<Tutor>("tutors");
-        if (freshUsers.some(r => safeLower(r.value?.email) === tEmail) || freshTutors.some(r => safeLower(r.value?.email) === tEmail)) throw new Error("Un utilisateur ou un tuteur avec cet email existe déjà. Choisissez le tuteur existant.");
+        if (freshUsers.some(r => safeLower(r.value?.email) === tEmail) || freshTutors.some(r => safeLower(r.value?.email) === tEmail)) throw new Error(T("Un utilisateur ou un tuteur avec cet email existe déjà. Choisissez le tuteur existant.", "A user or guardian with this email already exists. Choose the existing guardian."));
         const newUserId = nextUserId(freshUsers?.map(r => r.value));
         const newUser: AppUser = { id: newUserId, lastName: normUpper(tutorForm.lastName), middleName: normUpper(tutorForm.middleName), firstName: capName(tutorForm.firstName), email: tEmail, password: tutorForm.password, schoolId: effectiveSchoolId, schoolName, role: "Tuteur", status: "Actif", createdAt: new Date().toISOString() };
         await callApi("records.create", { collection: "users", value: newUser, idempotency_key: `user-tutor-${Date.now()}-${Math.random().toString(36)?.slice(2)}` });
@@ -1735,7 +1735,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
         if (!emailErrTutor) { try { await createTrace(`Email enregistré — en attente d'envoi externe (Resend à brancher) — à ${fullNameTutor(newTutor)} (${tEmail}) — Création de profil — Objet : Bienvenue sur SchoolManager RDC — Vos accès`, schoolName); } catch { /* trace non bloquante */ } }
         tutor = newTutor; tutorUserId = newUserId;
       }
-      if (!tutor) throw new Error("Tuteur introuvable.");
+      if (!tutor) throw new Error(T("Tuteur introuvable.", "Guardian not found."));
       const freshStudents = await listCollection<Student>("students");
       const matricule = nextMatricule(freshStudents?.map(r => r.value));
       const dossier = nextDossier(freshStudents?.map(r => r.value));
@@ -1745,7 +1745,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
       setStudentSuccess({ matricule, dossier, name: fullNameStudent(value), classe: selectedClass.name, salle: selectedClass.roomName });
       setStudentForm(initialStudentForm); setTutorForm(initialTutorForm); setSelectedTutorId(""); setTutorSearch(""); setTutorMode("existing");
       await reloadRecords();
-    } catch (err) { setStudentFormError(err instanceof Error ? err.message : "Inscription impossible."); } finally { setStudentFormBusy(false); }
+    } catch (err) { setStudentFormError(err instanceof Error ? err.message : T("Inscription impossible.", "Registration failed.")); } finally { setStudentFormBusy(false); }
   };
 
   const filtered = useMemo(() => { const q = safeLower(search); const base = visibleSchools; if (!q) return base; return base?.filter(s => safeLower(s?.name).includes(q) || safeLower(s?.id).includes(q)); }, [visibleSchools, search]);
