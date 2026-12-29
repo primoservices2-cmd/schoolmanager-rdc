@@ -1458,7 +1458,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
     e.preventDefault(); setLoginError(""); setLoginBusy(true);
     const enteredEmail = safeLower(email);
     const enteredPass = password;
-    const failMsg = "Email ou mot de passe incorrect. Vérifiez vos identifiants ou contactez l'administrateur.";
+    const failMsgFor = (l: string) => l === "en" ? "Incorrect email or password. Check your credentials or contact the administrator." : "Email ou mot de passe incorrect. Vérifiez vos identifiants ou contactez l'administrateur.";
     try {
       let savedProfile: ProfileSetting | null = null; let savedProfileRec: ApiRecord<ProfileSetting> | null = null;
       try { const profRecs = await listCollection<ProfileSetting>("profile_settings"); const fp = profRecs?.find(r => safeLower(r.value?.email) === enteredEmail); if (fp) { savedProfile = fp.value; savedProfileRec = fp; } } catch { /* pas de paramètre enregistré : Français par défaut */ }
@@ -1479,9 +1479,9 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
         const me: CurrentUser = { name: fullName(found), email: found.email, role: found.role, schoolId: found.schoolId, schoolName: found.schoolId === "__ALL__" ? "Toutes écoles" : (found.schoolName || "—"), userId: found.id };
         setCurrentUser(me); setLoggedIn(true); setView("dashboard"); setLoginBusy(false); await reloadRecords(); return;
       }
-      setLoginError(failMsg); setLoginBusy(false);
+      setLoginError(failMsgFor(savedProfile?.language || "fr")); setLoginBusy(false);
     } catch {
-      setLoginError(failMsg); setLoginBusy(false);
+      setLoginError(failMsgFor(lang)); setLoginBusy(false);
     }
   };
   const logout = () => { setLoggedIn(false); setCurrentUser(null); setEmail(""); setPassword(""); setSelectedId(null); setSelectedStudentId(null); setSelectedTutorDetailId(null); setSuccess(null); setUserSuccess(null); setStudentSuccess(null); setMenuOpen(false); setView("dashboard"); };
