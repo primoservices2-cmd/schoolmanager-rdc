@@ -361,7 +361,7 @@ const SLIDES14 = [
   "14 — Plan de test Étapes 1–8 & suite",
 ];
 
-function AdminDocsView() {
+function AdminDocsView({ lang }: { lang: "fr" | "en" }) { const T = (fr: string, en: string) => lang === "en" ? en : fr;
   const [adminSlide, setAdminSlide] = useState(0);
   const v3: Array<[string, string]> = [
     ["Vision", "Gérer son école, simplement : un socle fiable, lisible et vérifiable, école par école, avec un identifiant unique pour chaque école, chaque élève et chaque dossier."],
@@ -380,12 +380,12 @@ function AdminDocsView() {
   return (
     <div className="space-y-5">
       <section className="rounded-2xl border border-[#DDD6BE] bg-white p-5 sm:p-6">
-        <h2 className="font-serif-display text-[26px] font-bold text-[#1B4D3E]">Cahier des charges V3 — Synthèse</h2>
-        <p className="mt-1 text-sm text-[#6B675A]">Réservé au Super-admin. Tri des identités : Nom, puis Post-nom, puis Prénom.</p>
+        <h2 className="font-serif-display text-[26px] font-bold text-[#1B4D3E]">{T("Cahier des charges V3 — Synthèse", "Specifications V3 — Summary")}</h2>
+        <p className="mt-1 text-sm text-[#6B675A]">{T("Réservé au Super-admin. Tri des identités : Nom, puis Post-nom, puis Prénom.", "Reserved for the Super-admin. Identity sorting: Last name, then Middle name, then First name.")}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">{v3?.map(([t, b]) => <article key={t} className="rounded-xl border border-[#E6DFC8] bg-[#F5EFE0] p-4"><h3 className="font-bold text-[#1B4D3E]">{t}</h3><p className="mt-1 text-sm leading-6">{b}</p></article>)}</div>
       </section>
       <section className="rounded-2xl border border-[#DDD6BE] bg-white p-5 sm:p-6">
-        <h2 className="font-serif-display text-[26px] font-bold text-[#1B4D3E]">Présentation — 14 diapositives</h2>
+        <h2 className="font-serif-display text-[26px] font-bold text-[#1B4D3E]">{T("Présentation — 14 diapositives", "Presentation — 14 slides")}</h2>
         <ol className="mt-4 space-y-2">{SLIDES14?.map((t) => <li key={t} className="flex gap-3 rounded-xl bg-[#F5EFE0] px-4 py-3 text-[15px]"><span className="font-bold text-[#1B4D3E]">{t}</span></li>)}</ol>
       </section>
       <SpecView />
@@ -1926,8 +1926,8 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes") => {
               {studentSuccess && <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#C9A227] bg-[#FFF6D6] px-4 py-3"><CheckCircle2 className="mt-0.5 shrink-0 text-[#1B4D3E]" /><div><strong>{T("Élève inscrit avec succès.", "Pupil enrolled successfully.")}</strong><p className="text-sm">« {studentSuccess.name} » — {T("Matricule", "Registration No.")} : <strong>{studentSuccess.matricule}</strong> — {T("N° Dossier", "File No.")} : <strong>{studentSuccess.dossier}</strong> — {T("Classe", "Class")} : <strong>{studentSuccess.classe}</strong> — {T("Salle", "Room")} : <strong>{studentSuccess.salle}</strong></p></div></div>}
               {(view === "docs" || view === "slides" || view === "adminDocs") && (
                 !isSuperAdmin ? <section className="mt-5 rounded-2xl border border-[#DDD6BE] bg-white p-6"><h2 className="font-serif-display text-xl font-bold text-[#1B4D3E]">{T("Accès réservé à l’administrateur.", "Access reserved for the administrator.")}</h2><p className="mt-2 text-sm text-[#6B675A]">{T("Cette section est réservée au Super-admin.", "This section is reserved for the Super-admin.")}</p></section>
-                : view === "adminDocs" ? <div className="mt-5"><AdminDocsView /></div>
-                : view === "docs" ? <div className="mt-5"><p className="mb-4 text-[#6B675A]">SchoolManager RDC — Étape 1, Modèle A Classique Beige Institutionnel. Étape 2 : rôles et utilisateurs. Étape 3 : élèves et tuteurs.</p><SpecView /></div>
+                : view === "adminDocs" ? <div className="mt-5"><AdminDocsView lang={lang} /></div>
+                : view === "docs" ? <div className="mt-5"><p className="mb-4 text-[#6B675A]">{T("SchoolManager RDC — Étape 1, Modèle A Classique Beige Institutionnel. Étape 2 : rôles et utilisateurs. Étape 3 : élèves et tuteurs.", "SchoolManager RDC — Step 1, Model A Classic Institutional Beige. Step 2: roles and users. Step 3: pupils and guardians.")}</p><SpecView /></div>
                 : <div className="mt-5"><SlidesView slide={slide} setSlide={setSlide} /></div>
               )}
               {view === "dashboard" && (subscriptionAlerts || []).length > 0 && <div role="alert" className="mt-5 rounded-2xl border border-[#B42318] bg-[#FDF0EF] p-5"><h2 className="font-serif-display text-xl font-bold text-[#B42318]">{T("Alerte abonnement école", "School subscription alert")}</h2>{(subscriptionAlerts || [])?.map(a => <p key={a.sub.id} className="mt-2 text-[15px] leading-6">{T("École", "School")} <strong>{a.sub.schoolName}</strong> — {T("Abonnement", "Subscription")} {T(a.sub.type, a.sub.type === "Annuel" ? "Annual" : a.sub.type === "Mensuel" ? "Monthly" : a.sub.type)} {T("expire le", "expires on")} {formatDate(a.sub.expiryDate)} : {a.daysLeft >= 0 ? T("plus que ", "only ") + a.daysLeft + T(" jour(s)", " day(s) left") : Math.abs(a.daysLeft) + T(" jour(s) de retard", " day(s) late")}. {T("Frais", "Fees")} : {a.sub.feeCDF} CDF / {a.sub.feeUSD} USD.</p>)}<button onClick={() => setView("caisse")} className="mt-3 rounded-lg bg-[#1B4D3E] px-4 py-3 font-bold text-white">{T("Ouvrir Caisse & Abonnement", "Open Cash & Subscription")}</button></div>}
