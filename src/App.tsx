@@ -345,20 +345,20 @@ function SlidesView({ slide, setSlide }: { slide: number; setSlide: (n: number) 
 }
 
 const SLIDES14 = [
-  "1 — Accueil : SchoolManager RDC",
-  "2 — Le problème : informations dispersées",
-  "3 — La réponse : socle Étape 1",
-  "4 — Parcours super-admin",
-  "5 — N° ID école",
-  "6 — Fiche école",
-  "7 — Design institutionnel",
-  "8 — Rôles et utilisateurs (Étape 2)",
-  "9 — Élèves & Tuteurs (Étape 3)",
-  "10 — Configuration école (Étape 4)",
-  "11 — Pédagogie & Bulletin gabarit 7e CTEB",
-  "12 — Présences, frais & caisse",
-  "13 — Documents, sauvegarde & abonnement",
-  "14 — Plan de test Étapes 1–8 & suite",
+  ["1 — Accueil : SchoolManager RDC", "1 — Home: SchoolManager RDC"],
+  ["2 — Le problème : informations dispersées", "2 — The problem: scattered information"],
+  ["3 — La réponse : socle Étape 1", "3 — The answer: Step 1 foundation"],
+  ["4 — Parcours super-admin", "4 — Super-admin journey"],
+  ["5 — N° ID école", "5 — School ID No."],
+  ["6 — Fiche école", "6 — School record"],
+  ["7 — Design institutionnel", "7 — Institutional design"],
+  ["8 — Rôles et utilisateurs (Étape 2)", "8 — Roles and users (Step 2)"],
+  ["9 — Élèves & Tuteurs (Étape 3)", "9 — Pupils & Guardians (Step 3)"],
+  ["10 — Configuration école (Étape 4)", "10 — School configuration (Step 4)"],
+  ["11 — Pédagogie & Bulletin gabarit 7e CTEB", "11 — Academics & Report card template 7th CTEB"],
+  ["12 — Présences, frais & caisse", "12 — Attendance, fees & cash desk"],
+  ["13 — Documents, sauvegarde & abonnement", "13 — Documents, backup & subscription"],
+  ["14 — Plan de test Étapes 1–8 & suite", "14 — Test plan Steps 1–8 & next steps"],
 ];
 
 function AdminDocsView({ lang }: { lang: "fr" | "en" }) { const T = (fr: string, en: string) => lang === "en" ? en : fr;
@@ -386,7 +386,7 @@ function AdminDocsView({ lang }: { lang: "fr" | "en" }) { const T = (fr: string,
       </section>
       <section className="rounded-2xl border border-[#DDD6BE] bg-white p-5 sm:p-6">
         <h2 className="font-serif-display text-[26px] font-bold text-[#1B4D3E]">{T("Présentation — 14 diapositives", "Presentation — 14 slides")}</h2>
-        <ol className="mt-4 space-y-2">{SLIDES14?.map((t) => <li key={t} className="flex gap-3 rounded-xl bg-[#F5EFE0] px-4 py-3 text-[15px]"><span className="font-bold text-[#1B4D3E]">{t}</span></li>)}</ol>
+        <ol className="mt-4 space-y-2">{SLIDES14?.map(([fr, en]) => <li key={fr} className="flex gap-3 rounded-xl bg-[#F5EFE0] px-4 py-3 text-[15px]"><span className="font-bold text-[#1B4D3E]">{T(fr, en)}</span></li>)}</ol>
       </section>
       <SpecView />
       <SlidesView slide={adminSlide} setSlide={setAdminSlide} />
