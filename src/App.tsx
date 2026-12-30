@@ -858,7 +858,7 @@ const [etape8ImportMsg, setEtape8ImportMsg] = useState(""); const [activeSchoolI
         ws.getCell(`A${r}`).dataValidation = { type: "list", allowBlank: true, formulae: [`${refQuoted}!$A$2:$A$${lastSchoolRow}`], showDropDown: false };
         ws.getCell(`B${r}`).value = { formula: `IF($A${r}="","",IFERROR(VLOOKUP($A${r},${refQuoted}!$A$2:$B$${lastSchoolRow},2,FALSE),""))` };
         ws.getCell(`F${r}`).dataValidation = { type: "list", allowBlank: true, formulae: [lang === "en" ? '"Boy,Girl"' : '"Garçon,Fille"'], showDropDown: false };
-        ws.getCell(`G${r}`).numFmt = "yyyy-mm-dd";
+        ws.getCell(`G${r}`).numFmt = lang === "en" ? "yyyy-mm-dd" : "dd/mm/yyyy";
         ws.getCell(`I${r}`).dataValidation = { type: "list", allowBlank: true, formulae: [`IF($A${r}="",${refQuoted}!$Z$1,INDIRECT("Classes_"&SUBSTITUTE($A${r},"-","_")))`], showDropDown: false };
         const classIdFormula = `IFERROR(LEFT($I${r},FIND(" |",$I${r})-1),"")`;
         ["J", "K", "L", "M", "N"].forEach((col, idx) => { ws.getCell(`${col}${r}`).value = { formula: `IF($I${r}="","",IFERROR(VLOOKUP(${classIdFormula},${refQuoted}!$F$2:$K$${lastClassRow},${idx + 2},FALSE),""))` }; });
