@@ -105,6 +105,15 @@ async function loadSupabaseCache(): Promise<any> {
 async function saveSupabaseCache() {
   if (!__supabaseCache || Object.keys(__supabaseCache).length === 0) return;
   const baseVersion = __supabaseBaseVersion ?? (Number(__supabaseCache.__version) || 0);
+    const checkRes = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1&select=data`, { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` } });
+  if (!checkRes.ok) throw new Error(`Supabase load failed (${checkRes.status})`);
+  const checkRows = await checkRes.json().catch(() => []);
+  const serverVersion = Number(checkRows?.[0]?.data?.__version) || 0;
+  if (serverVersion !== baseVersion) {
+    __supabaseCache = null;
+    __supabaseBaseVersion = null;
+    throw new Error("Données modifiées par un autre utilisateur / Data changed by another user. Rechargez / Reload.");
+  }
   const nextVersion = baseVersion + 1;
   const payload = { ...__supabaseCache, __version: nextVersion, __updatedAt: new Date().toISOString() };
   const versionFilter = baseVersion > 0 ? `&${encodeURIComponent("data->>__version")}=eq.${baseVersion}` : `&${encodeURIComponent("data->>__version")}=is.null`;
@@ -1544,7 +1553,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes" | "ecoles") => {
   const handleChangeLanguage = async (next: "fr" | "en") => {
     setLang(next);
     if (!currentUser) return;
-    try { await upsertProfileSetting({ language: next }); setActionMsg(next === "fr" ? "Langue enregistrée : Français." : "Language saved: English."); } catch (e) { etActionMsg(e instanceof Error ? e.message : next === "fr" ? "Langue non enregistrée." : "Language not saved."); }
+    try { await upsertProfileSetting({ language: next }); setActionMsg(next === "fr" ? "Langue enregistrée : Français." : "Language saved: English."); } catch (e) { setActionMsg(e instanceof Error ? e.message : next === "fr" ? "Langue non enregistrée." : "Language not saved."); }
   };
   const handleSavePassword = async () => {
     setPwdError(""); setPwdMsg("");
