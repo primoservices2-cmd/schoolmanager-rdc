@@ -2279,7 +2279,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes" | "ecoles") => {
                   </>}
 <section className="rounded-2xl border border-[#DDD6BE] bg-white p-5 sm:p-6">
   <h2 className="font-serif-display text- font-bold text-[#1B4D3E]">{T("4 – Import Excel élèves et tuteurs", "4 - Excel import of pupils and guardians")}</h2>
-  <p className="mt-1 text-sm text-[#6B675A]">{T("Une ligne du fichier correspond à un élève avec son tuteur. Le fichier rempli contient des mots de passe tuteurs, garde-le comme un document sensible", "One row in the file corresponds to one pupil with their guardian. The completed file contains guardian passwords, keep it as a sensitive document.")}.</p>
+  <p className="mt-1 text-sm text-[#6B675A]">{T("Une ligne du fichier correspond à un élève avec son tuteur. L’école de chaque ligne est lue dans le fichier avec le N° ID école, et l’année vient de la classe existante. Tu n’as pas besoin de choisir une école cible ni une année cible. Le fichier rempli contient des mots de passe tuteurs, garde-le comme un document sensible", "One row in the file corresponds to one pupil with their guardian. The school on each row is read from the file using the School ID, and the year comes from the existing class. You do not need to choose a target school or a target school year. The completed file contains guardian passwords, keep it as a sensitive document.")}.</p>
   <div className="mt-4 grid gap-3 md:grid-cols-2">
     {isSuperAdmin ? (
       <label className="text-sm font-semibold text-[#1B4D3E]">{T("École cible", "Target school")}
@@ -2303,9 +2303,9 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes" | "ecoles") => {
   {effectiveImportExcelSchoolId && importExcelYears.length === 0 && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">{T("Aucune classe trouvée pour cette école. Crée d’abord les classes, puis reviens importer les élèves.", "No class found for this school. Create the classes first, then come back to import the pupils.")}</p>}
   <div className="mt-4 flex flex-wrap gap-3">
     <button type="button" onClick={handleDownloadImportExcelModelV2} className="rounded-xl bg-[#1B4D3E] px-4 py-2 text-sm font-bold text-white">{T("Télécharger le modèle Excel", "Download the Excel template")}</button>
-    <label className={`rounded-xl px-4 py-2 text-sm font-bold text-white ${importExcelBusy || !effectiveImportExcelSchoolId || !importExcelYear ? "cursor-not-allowed bg-[#9A9587]" : "cursor-pointer bg-[#B7791F]"}`}>
+    <label className={`rounded-xl px-4 py-2 text-sm font-bold text-white ${importExcelBusy ? "cursor-not-allowed bg-[#9A9587]" : "cursor-pointer bg-[#B7791F]"}`}>
       {importExcelBusy ? T("Lecture du fichier...", "Reading the file...") : T("Choisir le fichier Excel rempli", "Choose the completed Excel file")}
-      <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" disabled={importExcelBusy || !effectiveImportExcelSchoolId || !importExcelYear} onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleImportExcelFileV2(file); e.target.value = ""; }} />
+      <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" disabled={importExcelBusy} onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleImportExcelFileV2(file); e.target.value = ""; }} />
     </label>
   </div>
   {importExcelError && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">{importExcelError}</p>}
