@@ -91,16 +91,33 @@ type ApiRecord<T> = { id: string; value: T; created_at: string; updated_at: stri
 type CurrentUser = { name: string; email: string; role: string; schoolId: string; schoolName: string; userId: string };
 
 let __supabaseCache: any = null;
-async function loadSupabaseCache(): Promise<any> { 
+let __supabaseBaseVersion: number | null = null;
+async function loadSupabaseCache(): Promise<any> {
   if (__supabaseCache) return __supabaseCache;
   const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1&select=data`, { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` } });
+  if (!res.ok) throw new Error("Chargement des données impossible. Rechargez la page. / Data could not be loaded. Reload the page.");
   const json = await res.json().catch(() => []);
-  __supabaseCache = (Array.isArray(json) && json[0] && json[0].data) ? json[0].data : {};
+  if (!Array.isArray(json) || !json[0] || !json[0].data || typeof json[0].data !== "object") throw new Error("Données introuvables. Rechargez la page. / Data not found. Reload the page.");
+  __supabaseCache = json[0].data;
+  __supabaseBaseVersion = Number(__supabaseCache.__version) || 0;
   return __supabaseCache;
 }
 async function saveSupabaseCache() {
   if (!__supabaseCache || Object.keys(__supabaseCache).length === 0) return;
-  await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1`, { method: "PATCH", headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ data: __supabaseCache }) });
+  const baseVersion = __supabaseBaseVersion ?? (Number(__supabaseCache.__version) || 0);
+  const nextVersion = baseVersion + 1;
+  const payload = { ...__supabaseCache, __version: nextVersion, __updatedAt: new Date().toISOString() };
+  const versionFilter = baseVersion > 0 ? `&${encodeURIComponent("data->>__version")}=eq.${baseVersion}` : `&${encodeURIComponent("data->>__version")}=is.null`;
+  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/app_data?id=eq.schoolmanager_v1${versionFilter}`, { method: "PATCH", headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`, "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify({ data: payload }) });
+  if (!res.ok) throw new Error("Enregistrement impossible. Rechargez la page puis réessayez. / Save failed. Reload the page and try again.");
+  const rows = await res.json().catch(() => []);
+  if (!Array.isArray(rows) || rows.length === 0) {
+    __supabaseCache = null;
+    __supabaseBaseVersion = null;
+    throw new Error("Données modifiées par un autre utilisateur. Rechargez la page puis réessayez. / Data changed by another user. Reload the page and try again.");
+  }
+  __supabaseCache = payload;
+  __supabaseBaseVersion = nextVersion;
 }
 function toApiRecords(collection: string, cache: any) {
   let arr: any[] = [];
