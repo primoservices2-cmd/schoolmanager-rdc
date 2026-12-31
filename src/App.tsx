@@ -43,7 +43,7 @@ type Trace = { id: string; actor: string; action: string; school: string; create
 type NotifType = "Admission" | "Résultats" | "Présence" | "Discipline" | "Convocation" | "Frais" | "Abandon" | "Caisse" | "Document";
 type AppNotification = { id: string; schoolId: string; schoolName: string; type: NotifType; title: string; message: string; pupilId: string; pupilName: string; classId: string; className: string; recipientLabel: string; recipientEmail: string; recipientUserId: string; audience: "tutor" | "authority" | "validator" | "teacher"; dedupeKey: string; targetView: string; status: string; readBy: string[]; createdAt: string; createdBy: string; };
 type Student = { id: string; dossier: string; lastName: string; middleName: string; firstName: string; sexe: string; birthDate: string; birthPlace: string; classe: string; classId: string; className: string; schoolYear: string; schoolId: string; schoolName: string; roomId: string; roomName: string; vacation: string; titulaireId: string; titulaireName: string; tutorId: string; tutorName: string; tutorPhone: string; tutorEmail: string; createdAt: string; status: string; };
-type Tutor = { id: string; lastName: string; middleName: string; firstName: string; phone: string; email: string; userId: string; schoolId: string; schoolName: string; createdAt: string; };
+type StudentEnrollment = { id: string; studentId: string; matricule: string; dossier: string; schoolId: string; schoolName: string; classId: string; className: string; schoolYear: string; startDate: string; endDate: string; status: string; entryType: string; exitMotif: string; fromSchoolId: string; fromSchoolName: string; toSchoolId: string; toSchoolName: string; exitBalanceCDF: number; exitBalanceUSD: number; quitusStatus: string; createdAt: string; createdBy: string; updatedAt: string; updatedBy: string; }; type Tutor = { id: string; lastName: string; middleName: string; firstName: string; phone: string; email: string; userId: string; schoolId: string; schoolName: string; createdAt: string; };
 type ClassConfig = { id: string; schoolId: string; schoolName: string; niveau: string; name: string; option: string; vacation: string; roomId: string; roomName: string; titulaireId: string; titulaireName: string; schoolYear: string; capacity: string; status: string; createdAt: string; };
 type Room = { id: string; schoolId: string; schoolName: string; name: string; building: string; capacity: string; vacation: string; status: string; createdAt: string; };
 type Course = { id: string; schoolId: string; schoolName: string; name: string; classId: string; className: string; teacherId: string; teacherName: string; roomId: string; roomName: string; maxPeriode?: number; maxExamen?: number; max1P?: number; max2P?: number; maxExam1?: number; max3P?: number; max4P?: number; maxExam2?: number; maxS1?: number; maxS2?: number; maxAnnee?: number; day: string; startTime: string; endTime: string; schoolYear: string; status: string; createdAt: string; };
@@ -153,7 +153,7 @@ function toApiRecords(collection: string, cache: any) {
   return out;
 }
 
-const ALIAS: Record<string, string> = { schools: "ecoles", ecoles: "ecoles", students: "eleves", eleves: "eleves", pupils: "eleves", users: "utilisateurs", utilisateurs: "utilisateurs", tutors: "tuteurs", tuteurs: "tuteurs", classes: "classes", rooms: "salles", salles: "salles", courses: "cours", cours: "cours", grades: "notes", notes: "notes", attendances: "presences", presences: "presences", school_fees: "frais", frais: "frais", student_payments: "paiements", paiements: "paiements", expenses: "depenses", depenses: "depenses", subscriptions: "abonnements", abonnements: "abonnements", traces: "traces", emails_sent: "emails_envoyes", emails_envoyes: "emails_envoyes", profile_settings: "parametres", parametres: "parametres" };
+const ALIAS: Record<string, string> = { schools: "ecoles", ecoles: "ecoles", students: "eleves", eleves: "eleves", pupils: "eleves", users: "utilisateurs", utilisateurs: "utilisateurs", tutors: "tuteurs", tuteurs: "tuteurs", classes: "classes", rooms: "salles", salles: "salles", courses: "cours", cours: "cours", grades: "notes", notes: "notes", attendances: "presences", presences: "presences", school_fees: "frais", frais: "frais", student_payments: "paiements", paiements: "paiements", expenses: "depenses", depenses: "depenses", subscriptions: "abonnements", abonnements: "abonnements", traces: "traces", emails_sent: "emails_envoyes", emails_envoyes: "emails_envoyes", profile_settings: "parametres", parametres: "parametres", enrollments: "inscriptions", inscriptions: "inscriptions" };
 function resolveKey(collection: string, cache: any): string {
   if (Array.isArray(cache[collection])) return collection;
   if (ALIAS[collection] && Array.isArray(cache[ALIAS[collection]])) return ALIAS[collection];
@@ -451,6 +451,8 @@ export default function App() {
   const [traces, setTraces] = useState<Trace[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [studentRecords, setStudentRecords] = useState<ApiRecord<Student>[]>([]);
+  const [enrollments, setEnrollments] = useState<StudentEnrollment[]>([]);
+  const [enrollmentRecords, setEnrollmentRecords] = useState<ApiRecord<StudentEnrollment>[]>([]);
   const [studentNumberCounter, setStudentNumberCounter] = useState<{ matricule: number; dossier: number }>({ matricule: 0, dossier: 0 });
   const [tutors, setTutors] = useState<Tutor[]>([]);
   const [tutorRecords, setTutorRecords] = useState<ApiRecord<Tutor>[]>([]);
@@ -1326,6 +1328,7 @@ const handleConfirmImportExcelV2 = async () => {
       schools,
       users: maskedUsers,
       students,
+      inscriptions: enrollments,
       tutors,
       classes,
       rooms,
@@ -1352,7 +1355,7 @@ const handleConfirmImportExcelV2 = async () => {
     const total = Object.values(collections).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
     const payload = { app: "SchoolManager RDC", export: "Étape 8 – Sauvegarde", date: new Date().toISOString(), schoolNames: (schools || [])?.map(s => s.name), total, collections };
     downloadTextFile(`schoolmanager-sauvegarde-${new Date().toISOString()?.slice(0, 10)}.json`, JSON.stringify(payload, null, 2), "application/json");
-    setLastBackupAt(payload.date); await upsertProfileSetting({ lastBackupAt: payload.date }); setEtape8ExportMsg(`Sauvegarde JSON exportée : ${total} enregistrements, 26 collections, mots de passe masqués (***).`);
+    setLastBackupAt(payload.date); await upsertProfileSetting({ lastBackupAt: payload.date }); setEtape8ExportMsg(`Sauvegarde JSON exportée : ${total} enregistrements, 27 collections, mots de passe masqués (***).`);
   } catch (e: any) {
     setEtape8ExportMsg(`Export impossible : ${e?.message || e}`);
   }
@@ -1370,9 +1373,9 @@ const handleConfirmImportExcelV2 = async () => {
     if (!payload || payload.app !== "SchoolManager RDC" || !payload.collections || typeof payload.collections !== "object") {
       throw new Error("Ce fichier n'est pas une sauvegarde SchoolManager RDC.");
     }
-    const expectedCollections = ["schools", "users", "students", "tutors", "classes", "rooms", "courses", "grades", "attendances", "school_fees", "student_payments", "expenses", "subscriptions", "traces", "bulletin_decisions", "discipline_facts", "convocations", "school_settings", "payment_deferrals", "expense_validators", "attendance_notifications", "tutor_notifications", "notifications", "emails_sent", "profile_settings", "compteurs"];
+    const expectedCollections = ["schools", "users", "students", "tutors", "classes", "rooms", "courses", "grades", "attendances", "school_fees", "student_payments", "expenses", "subscriptions", "traces", "bulletin_decisions", "discipline_facts", "convocations", "school_settings", "payment_deferrals", "expense_validators", "attendance_notifications", "tutor_notifications", "notifications", "emails_sent", "profile_settings", "inscriptions", "compteurs"];
     const counts = expectedCollections.map(name => ({ name, count: Array.isArray(payload.collections[name]) ? payload.collections[name].length : 0, present: Array.isArray(payload.collections[name]) }));
-    const missingCollections = counts.filter(c => c.name !== "compteurs" && !c.present).map(c => c.name);
+    const missingCollections = counts.filter(c => c.name !== "compteurs" && c.name !== "inscriptions" && !c.present).map(c => c.name);
     const total = counts.reduce((sum, c) => sum + c.count, 0);
     setEtape8ImportPreview({ fileName: file.name, date: payload.date || "", schoolNames: Array.isArray(payload.schoolNames) ? payload.schoolNames : [], total, counts, missingCollections, payload });
   } catch (e: any) {
@@ -1407,8 +1410,8 @@ for (const name of ["users", "profile_settings"]) {
   }
 }await handleExportBackup();
     const collections = etape8ImportPreview.payload.collections;
-    const expectedCollections = ["schools", "users", "students", "tutors", "classes", "rooms", "courses", "grades", "attendances", "school_fees", "student_payments", "expenses", "subscriptions", "traces", "bulletin_decisions", "discipline_facts", "convocations", "school_settings", "payment_deferrals", "expense_validators", "attendance_notifications", "tutor_notifications", "notifications", "emails_sent", "profile_settings"];
-    for (const name of expectedCollections) {
+    const expectedCollections = ["schools", "users", "students", "tutors", "classes", "rooms", "courses", "grades", "attendances", "school_fees", "student_payments", "expenses", "subscriptions", "traces", "bulletin_decisions", "discipline_facts", "convocations", "school_settings", "payment_deferrals", "expense_validators", "attendance_notifications", "tutor_notifications", "notifications", "emails_sent", "profile_settings", "inscriptions"];
+        for (const name of expectedCollections) {       if (name === "inscriptions" && !Array.isArray(collections[name])) continue;
       const currentRecs = await listCollection<any>(name);
       const backupValues = Array.isArray(collections[name]) ? collections[name] : [];
       const prepared = backupValues.map((raw: any, index: number) => {
@@ -1543,12 +1546,12 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes" | "ecoles") => {
       }
     }
       const counterRecs = await listCollection("compteurs"); const savedCounter = counterRecs.find((r: any) => r.id === "eleves")?.value || {}; setStudentNumberCounter({ matricule: Number(savedCounter.matricule) || 0, dossier: Number(savedCounter.dossier) || 0 });
-      const [schoolRecs, userRecs, traceRecs, studentRecs, tutorRecs, classRecs, roomRecs, courseRecs, settingRecs, gradeRecs, decisionRecs, attendanceRecs, disciplineRecs, convocationRecs, notificationRecs, feeRecs, paymentRecs, expenseRecs, subscriptionRecs, deferralRecs, validatorRecs, tutorNotifRecs, appNotifRecs, emailRecs] = await Promise.all([listCollection<School>("schools"), listCollection<AppUser>("users"), listCollection<Trace>("traces"), listCollection<Student>("students"), listCollection<Tutor>("tutors"), listCollection<ClassConfig>("classes"), listCollection<Room>("rooms"), listCollection<Course>("courses"), listCollection<SchoolSetting>("school_settings"), listCollection<Grade>("grades"), listCollection<BulletinDecision>("bulletin_decisions"), listCollection<Attendance>("attendances"), listCollection<DisciplineFact>("discipline_facts"), listCollection<Convocation>("convocations"), listCollection<AttendanceNotification>("attendance_notifications"), listCollection<SchoolFee>("school_fees"), listCollection<StudentPayment>("student_payments"), listCollection<Expense>("expenses"), listCollection<Subscription>("subscriptions"), listCollection<PaymentDeferral>("payment_deferrals"), listCollection<ExpenseValidator>("expense_validators"), listCollection<TutorNotification>("tutor_notifications"), listCollection<AppNotification>("notifications"), listCollection<EmailSent>("emails_sent")]);
+      const [schoolRecs, userRecs, traceRecs, studentRecs, enrollmentRecs, tutorRecs, classRecs, roomRecs, courseRecs, settingRecs, gradeRecs, decisionRecs, attendanceRecs, disciplineRecs, convocationRecs, notificationRecs, feeRecs, paymentRecs, expenseRecs, subscriptionRecs, deferralRecs, validatorRecs, tutorNotifRecs, appNotifRecs, emailRecs] = await Promise.all([listCollection<School>("schools"), listCollection<AppUser>("users"), listCollection<Trace>("traces"), listCollection<Student>("students"), listCollection<StudentEnrollment>("inscriptions"), listCollection<Tutor>("tutors"), listCollection<ClassConfig>("classes"), listCollection<Room>("rooms"), listCollection<Course>("courses"), listCollection<SchoolSetting>("school_settings"), listCollection<Grade>("grades"), listCollection<BulletinDecision>("bulletin_decisions"), listCollection<Attendance>("attendances"), listCollection<DisciplineFact>("discipline_facts"), listCollection<Convocation>("convocations"), listCollection<AttendanceNotification>("attendance_notifications"), listCollection<SchoolFee>("school_fees"), listCollection<StudentPayment>("student_payments"), listCollection<Expense>("expenses"), listCollection<Subscription>("subscriptions"), listCollection<PaymentDeferral>("payment_deferrals"), listCollection<ExpenseValidator>("expense_validators"), listCollection<TutorNotification>("tutor_notifications"), listCollection<AppNotification>("notifications"), listCollection<EmailSent>("emails_sent")]);
       setRecords(schoolRecs); setSchools(schoolRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
       setUserRecords(userRecs); setUsers(userRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
       setTraces(traceRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
       setStudentRecords(studentRecs); setStudents(studentRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
-      setTutorRecords(tutorRecs); setTutors(tutorRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
+      setEnrollmentRecords(enrollmentRecs || []); setEnrollments((enrollmentRecs || [])?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt)))); setTutorRecords(tutorRecs); setTutors(tutorRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
       setClassRecords(classRecs); setClasses(classRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
       setRoomRecords(roomRecs); setRooms(roomRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
       setCourseRecords(courseRecs); setCourses(courseRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
