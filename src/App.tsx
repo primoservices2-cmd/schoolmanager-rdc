@@ -210,6 +210,21 @@ function nextUserId(existing: AppUser[]) { let max = 0; for (const s of existing
 function nextTraceId(existing: Trace[]) { let max = 0; for (const s of existing || []) { const m = safeTrim(s?.id).match(/TRC-2026-(\d+)/); if (m) max = Math.max(max, parseInt(m[1], 10)); } return `TRC-2026-${String(max + 1).padStart(4, "0")}`; }
 function nextMatricule(existing: Student[]) { let max = 0; for (const s of existing || []) { const m = safeTrim(s?.id).match(/MAT-2026-(\d+)/); if (m) max = Math.max(max, parseInt(m[1], 10)); } return `MAT-2026-${String(max + 1).padStart(4, "0")}`; }
 function nextDossier(existing: Student[]) { let max = 0; for (const s of existing || []) { const m = safeTrim(s?.dossier).match(/DOS-2026-(\d+)/); if (m) max = Math.max(max, parseInt(m[1], 10)); } return `DOS-2026-${String(max + 1).padStart(4, "0")}`; }
+function matriculeNumberFromId(id: string) { const m = safeTrim(id).match(/MAT-2026-(\d+)/); return m ? Number(m[1]) : 0; }
+function dossierNumberFromValue(dossier: string) { const m = safeTrim(dossier).match(/DOS-2026-(\d+)/); return m ? Number(m[1]) : 0; }
+function formatMatriculeNumber(n: number) { return `MAT-2026-${String(n).padStart(4, "0")}`; }
+function formatDossierNumber(n: number) { return `DOS-2026-${String(n).padStart(4, "0")}`; }
+function nextMatriculeWithCounter(existing: Student[], counter: number) { const maxExisting = (existing || []).reduce((max, s) => Math.max(max, matriculeNumberFromId(s?.id || "")), 0); return formatMatriculeNumber(Math.max(Number(counter) || 0, maxExisting) + 1); }
+function nextDossierWithCounter(existing: Student[], counter: number) { const maxExisting = (existing || []).reduce((max, s) => Math.max(max, dossierNumberFromValue(s?.dossier || "")), 0); return formatDossierNumber(Math.max(Number(counter) || 0, maxExisting) + 1); }
+async function reserveStudentNumbers(existing: Student[], count: number) {
+  const total = Math.max(1, Math.floor(count) || 1);
+  const counterRecs = await listCollection("compteurs");
+  const saved = counterRecs.find((r: any) => r.id === "eleves")?.value || {};
+  const matriculeBase = Math.max(Number(saved.matricule) || 0, (existing || []).reduce((max, s) => Math.max(max, matriculeNumberFromId(s?.id || "")), 0));
+  const dossierBase = Math.max(Number(saved.dossier) || 0, (existing || []).reduce((max, s) => Math.max(max, dossierNumberFromValue(s?.dossier || "")), 0));
+  await callApi("records.replace", { collection: "compteurs", id: "eleves", value: { matricule: matriculeBase + total, dossier: dossierBase + total, updatedAt: new Date().toISOString() } });
+  return { matriculeStart: matriculeBase + 1, dossierStart: dossierBase + 1 };
+}
 function nextTutorId(existing: Tutor[]) { let max = 0; for (const s of existing || []) { const m = safeTrim(s?.id).match(/TUT-2026-(\d+)/); if (m) max = Math.max(max, parseInt(m[1], 10)); } return `TUT-2026-${String(max + 1).padStart(4, "0")}`; }
 function nextClassId(existing: ClassConfig[]) { let max = 0; for (const s of existing || []) { const m = safeTrim(s?.id).match(/CLS-2026-(\d+)/); if (m) max = Math.max(max, parseInt(m[1], 10)); } return `CLS-2026-${String(max + 1).padStart(4, "0")}`; }
 function nextRoomId(existing: Room[]) { let max = 0; for (const s of existing || []) { const m = safeTrim(s?.id).match(/SAL-2026-(\d+)/); if (m) max = Math.max(max, parseInt(m[1], 10)); } return `SAL-2026-${String(max + 1).padStart(4, "0")}`; }
@@ -436,6 +451,7 @@ export default function App() {
   const [traces, setTraces] = useState<Trace[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [studentRecords, setStudentRecords] = useState<ApiRecord<Student>[]>([]);
+  const [studentNumberCounter, setStudentNumberCounter] = useState<{ matricule: number; dossier: number }>({ matricule: 0, dossier: 0 });
   const [tutors, setTutors] = useState<Tutor[]>([]);
   const [tutorRecords, setTutorRecords] = useState<ApiRecord<Tutor>[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -1256,12 +1272,13 @@ const handleConfirmImportExcelV2 = async () => {
       }
     }
     const createdBySchool = new Map<string, { name: string; count: number }>();
+    const reservedNumbers = rows.length ? await reserveStudentNumbers(workingStudents, rows.length) : { matriculeStart: 0, dossierStart: 0 }; let reservedIndex = 0;
     for (const r of rows) {
       const freshClass = classById.get(r.classId)!;
       const plan = tutorPlans.get(`${freshClass.schoolId}|${safeLower(r.tutorEmail)}`);
       const tutor: Tutor = plan.tutor;
-      const matricule = nextMatricule(workingStudents);
-      const dossier = nextDossier(workingStudents);
+      const matricule = formatMatriculeNumber(reservedNumbers.matriculeStart + reservedIndex);
+      const dossier = formatDossierNumber(reservedNumbers.dossierStart + reservedIndex); reservedIndex++;
       const value: Student = { id: matricule, dossier, lastName: normUpper(r.lastName), middleName: normUpper(r.middleName), firstName: capName(r.firstName), sexe: r.sexe, birthDate: r.birthDate, birthPlace: safeTrim(r.birthPlace), classe: freshClass.name, classId: freshClass.id, className: freshClass.name, schoolYear: freshClass.schoolYear, schoolId: freshClass.schoolId, schoolName: rowSchoolName(r) || freshClass.schoolName, roomId: freshClass.roomId, roomName: freshClass.roomName, vacation: freshClass.vacation, titulaireId: freshClass.titulaireId, titulaireName: freshClass.titulaireName, tutorId: tutor.id, tutorName: fullNameTutor(tutor), tutorPhone: tutor.phone, tutorEmail: tutor.email, createdAt: new Date().toISOString(), status: "Inscrit" };
       await callApi("records.create", { collection: "students", value, idempotency_key: `import-excel-v2-student-${Date.now()}-${matricule}` });
       workingStudents.push(value);
@@ -1287,12 +1304,13 @@ const handleConfirmImportExcelV2 = async () => {
 };
   const handleSaveMultiSchoolAccess = async () => { if (!isSuperAdmin) { setMultiSchoolError(T("Seul le super-admin peut désigner les accès multi-écoles.", "Only the super-admin can designate multi-school access.")); return; } const target = users.find((u) => u.id === multiSchoolUserId); if (!target) { setMultiSchoolError(T("Choisis d'abord un profil éligible.", "Choose an eligible profile first.")); return; } if (!isMultiSchoolEligibleRole(target.role)) { setMultiSchoolError(T("Ce rôle n'est pas éligible à l'accès multi-écoles.", "This role is not eligible for multi-school access.")); return; } setMultiSchoolBusy(true); setMultiSchoolError(""); setMultiSchoolMsg(""); try { const freshUsers = (await listCollection<AppUser>("users"))?.map((r) => r.value) || []; const freshTarget = freshUsers.find((u) => u.id === multiSchoolUserId); if (!freshTarget) throw new Error(T("Profil introuvable après relecture.", "Profile not found after reloading.")); if (!isMultiSchoolEligibleRole(freshTarget.role) || freshTarget.status !== "Actif") throw new Error(T("Profil non éligible ou non actif.", "Profile not eligible or not active.")); const finalIds = Array.from(new Set([freshTarget.schoolId, ...multiSchoolDraftIds].map((id) => safeTrim(id)).filter(Boolean))); if (!finalIds.length || finalIds.some((id) => !schools.some((s: any) => s.id === id))) throw new Error(T("Une école cochée est introuvable.", "A ticked school was not found.")); const updated: AppUser = { ...freshTarget, schoolIds: finalIds }; await callApi("records.replace", { collection: "users", id: updated.id, value: updated }); setUsers((prev) => prev.map((u) => u.id === updated.id ? updated : u)); const targetName = safeTrim(`${freshTarget.lastName} ${freshTarget.middleName} ${freshTarget.firstName}`).replace(/\s+/g, " "); const schoolNames = finalIds.map((id) => schools.find((s: any) => s.id === id)?.name || id).join(", "); try { await createTrace(T(`Accès multi-écoles mis à jour pour ${targetName} (${freshTarget.role}) : ${schoolNames}`, `Multi-school access updated for ${targetName} (${freshTarget.role}): ${schoolNames}`), freshTarget.schoolName); } catch { /* trace non bloquante */ } setMultiSchoolDraftIds(finalIds); setMultiSchoolMsg(T(`Accès enregistré pour ${targetName} : ${finalIds.length} école(s) autorisée(s).`, `Access saved for ${targetName}: ${finalIds.length} authorized school(s).`)); await reloadRecords(); } catch (e: any) { setMultiSchoolError(e?.message || String(e)); } finally { setMultiSchoolBusy(false); } }; const handleExportBackup = async () => {
   try {
-    const [attendanceNotificationRecs, tutorNotificationRecs, appNotificationRecs, emailRecs, profileSettingRecs] = await Promise.all([
+    const [attendanceNotificationRecs, tutorNotificationRecs, appNotificationRecs, emailRecs, profileSettingRecs, counterRecs] = await Promise.all([
       listCollection<any>("attendance_notifications"),
       listCollection<any>("tutor_notifications"),
       listCollection<any>("notifications"),
       listCollection<any>("emails_sent"),
       listCollection<any>("profile_settings"),
+      listCollection<any>("compteurs"),
     ]);
     const maskedUsers = (users || [])?.map(u => ({ ...u, password: "***" }));
     const maskedProfileSettings = profileSettingRecs.map(r => ({ ...r.value, password: "***" }));
@@ -1320,13 +1338,13 @@ const handleConfirmImportExcelV2 = async () => {
       attendance_notifications: attendanceNotificationRecs.map(r => r.value),
       tutor_notifications: tutorNotificationRecs.map(r => r.value),
       notifications: appNotificationRecs.map(r => r.value),
-      emails_sent: emailRecs.map(r => r.value),
+      emails_sent: emailRecs.map(r => r.value), compteurs: counterRecs.map(r => ({ id: r.id, ...(r.value || {}) })),
       profile_settings: maskedProfileSettings,
     };
     const total = Object.values(collections).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
     const payload = { app: "SchoolManager RDC", export: "Étape 8 – Sauvegarde", date: new Date().toISOString(), schoolNames: (schools || [])?.map(s => s.name), total, collections };
     downloadTextFile(`schoolmanager-sauvegarde-${new Date().toISOString()?.slice(0, 10)}.json`, JSON.stringify(payload, null, 2), "application/json");
-    setLastBackupAt(payload.date); await upsertProfileSetting({ lastBackupAt: payload.date }); setEtape8ExportMsg(`Sauvegarde JSON exportée : ${total} enregistrements, 25 collections, mots de passe masqués (***).`);
+    setLastBackupAt(payload.date); await upsertProfileSetting({ lastBackupAt: payload.date }); setEtape8ExportMsg(`Sauvegarde JSON exportée : ${total} enregistrements, 26 collections, mots de passe masqués (***).`);
   } catch (e: any) {
     setEtape8ExportMsg(`Export impossible : ${e?.message || e}`);
   }
@@ -1344,9 +1362,9 @@ const handleConfirmImportExcelV2 = async () => {
     if (!payload || payload.app !== "SchoolManager RDC" || !payload.collections || typeof payload.collections !== "object") {
       throw new Error("Ce fichier n'est pas une sauvegarde SchoolManager RDC.");
     }
-    const expectedCollections = ["schools", "users", "students", "tutors", "classes", "rooms", "courses", "grades", "attendances", "school_fees", "student_payments", "expenses", "subscriptions", "traces", "bulletin_decisions", "discipline_facts", "convocations", "school_settings", "payment_deferrals", "expense_validators", "attendance_notifications", "tutor_notifications", "notifications", "emails_sent", "profile_settings"];
+    const expectedCollections = ["schools", "users", "students", "tutors", "classes", "rooms", "courses", "grades", "attendances", "school_fees", "student_payments", "expenses", "subscriptions", "traces", "bulletin_decisions", "discipline_facts", "convocations", "school_settings", "payment_deferrals", "expense_validators", "attendance_notifications", "tutor_notifications", "notifications", "emails_sent", "profile_settings", "compteurs"];
     const counts = expectedCollections.map(name => ({ name, count: Array.isArray(payload.collections[name]) ? payload.collections[name].length : 0, present: Array.isArray(payload.collections[name]) }));
-    const missingCollections = counts.filter(c => !c.present).map(c => c.name);
+    const missingCollections = counts.filter(c => c.name !== "compteurs" && !c.present).map(c => c.name);
     const total = counts.reduce((sum, c) => sum + c.count, 0);
     setEtape8ImportPreview({ fileName: file.name, date: payload.date || "", schoolNames: Array.isArray(payload.schoolNames) ? payload.schoolNames : [], total, counts, missingCollections, payload });
   } catch (e: any) {
@@ -1404,9 +1422,16 @@ for (const name of ["users", "profile_settings"]) {
         }
       }
     }
+          const currentCounterRecs = await listCollection<any>("compteurs");
+      const currentCounter = currentCounterRecs.find(r => String(r.id) === "eleves")?.value || {};
+      const backupCounter = (Array.isArray(collections.compteurs) ? collections.compteurs : []).find((raw: any) => String(raw?.id || "eleves") === "eleves") || {};
+      const restoredStudents = Array.isArray(collections.students) ? collections.students : [];
+      const mergedMatricule = Math.max(Number(currentCounter.matricule || 0), Number(backupCounter.matricule || 0), ...restoredStudents.map((student: any) => matriculeNumberFromId(student?.id || student?.matricule || "")));
+      const mergedDossier = Math.max(Number(currentCounter.dossier || 0), Number(backupCounter.dossier || 0), ...restoredStudents.map((student: any) => dossierNumberFromValue(student)));
+      await callApi("records_put", { collection: "compteurs", id: "eleves", value: { matricule: mergedMatricule, dossier: mergedDossier, updatedAt: new Date().toISOString() } });
     await reloadRecords();
     setEtape8ImportConfirm(false);
-    setEtape8ImportMsg(`Restauration terminée : ${etape8ImportPreview.total} enregistrements restaurés, 25 collections. Mots de passe actuels conservés.`);
+    setEtape8ImportMsg(`Restauration terminée : ${etape8ImportPreview.total} enregistrements restaurés, ${etape8ImportPreview.counts.filter(c => c.present).length} collections. Mots de passe actuels conservés.`);
   } catch (e: any) {
     setEtape8ImportError(`Restauration interrompue : ${e?.message || e}. Vérifie les compteurs avant de continuer.`);
   } finally {
@@ -1509,6 +1534,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes" | "ecoles") => {
         if (profileRec.value?.lastBackupAt) setLastBackupAt(profileRec.value.lastBackupAt);
       }
     }
+      const counterRecs = await listCollection("compteurs"); const savedCounter = counterRecs.find((r: any) => r.id === "eleves")?.value || {}; setStudentNumberCounter({ matricule: Number(savedCounter.matricule) || 0, dossier: Number(savedCounter.dossier) || 0 });
       const [schoolRecs, userRecs, traceRecs, studentRecs, tutorRecs, classRecs, roomRecs, courseRecs, settingRecs, gradeRecs, decisionRecs, attendanceRecs, disciplineRecs, convocationRecs, notificationRecs, feeRecs, paymentRecs, expenseRecs, subscriptionRecs, deferralRecs, validatorRecs, tutorNotifRecs, appNotifRecs, emailRecs] = await Promise.all([listCollection<School>("schools"), listCollection<AppUser>("users"), listCollection<Trace>("traces"), listCollection<Student>("students"), listCollection<Tutor>("tutors"), listCollection<ClassConfig>("classes"), listCollection<Room>("rooms"), listCollection<Course>("courses"), listCollection<SchoolSetting>("school_settings"), listCollection<Grade>("grades"), listCollection<BulletinDecision>("bulletin_decisions"), listCollection<Attendance>("attendances"), listCollection<DisciplineFact>("discipline_facts"), listCollection<Convocation>("convocations"), listCollection<AttendanceNotification>("attendance_notifications"), listCollection<SchoolFee>("school_fees"), listCollection<StudentPayment>("student_payments"), listCollection<Expense>("expenses"), listCollection<Subscription>("subscriptions"), listCollection<PaymentDeferral>("payment_deferrals"), listCollection<ExpenseValidator>("expense_validators"), listCollection<TutorNotification>("tutor_notifications"), listCollection<AppNotification>("notifications"), listCollection<EmailSent>("emails_sent")]);
       setRecords(schoolRecs); setSchools(schoolRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
       setUserRecords(userRecs); setUsers(userRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
@@ -2239,8 +2265,8 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes" | "ecoles") => {
       }
       if (!tutor) throw new Error(T("Tuteur introuvable.", "Guardian not found."));
       const freshStudents = await listCollection<Student>("students");
-      const matricule = nextMatricule(freshStudents?.map(r => r.value));
-      const dossier = nextDossier(freshStudents?.map(r => r.value));
+      const reservedNumbers = await reserveStudentNumbers(freshStudents?.map(r => r.value), 1); const matricule = formatMatriculeNumber(reservedNumbers.matriculeStart);
+      const dossier = formatDossierNumber(reservedNumbers.dossierStart);
       const value: Student = { id: matricule, dossier, lastName, middleName: normUpper(studentForm.middleName), firstName, sexe: studentForm.sexe, birthDate: studentForm.birthDate, birthPlace: (studentForm.birthPlace || "").trim(), classe: selectedClass.name, classId: selectedClass.id, className: selectedClass.name, schoolYear: selectedClass.schoolYear, schoolId: selectedClass.schoolId, schoolName: selectedClass.schoolName || schoolName, roomId: selectedClass.roomId, roomName: selectedClass.roomName, vacation: selectedClass.vacation, titulaireId: selectedClass.titulaireId, titulaireName: selectedClass.titulaireName, tutorId: tutor.id, tutorName: fullNameTutor(tutor), tutorPhone: tutor.phone, tutorEmail: tutor.email, createdAt: new Date().toISOString(), status: "Inscrit" };
       await callApi("records.create", { collection: "students", value, idempotency_key: `student-${Date.now()}-${Math.random().toString(36)?.slice(2)}` });
       await createTrace(`Inscription de l’élève ${fullNameStudent(value)} — Matricule ${matricule} — N° Dossier ${dossier} — Classe ${selectedClass.name} — Salle ${selectedClass.roomName} — Tuteur ${fullNameTutor(tutor)}`, schoolName);
@@ -2592,7 +2618,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes" | "ecoles") => {
                   )}
                   {!isTuteur && (
                     <section className="rounded-2xl border border-[#DDD6BE] bg-white p-5 sm:p-6">
-                      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-serif-display text-[26px] font-bold text-[#1B4D3E]">{T("Inscrire un nouvel élève", "Register a new student")}</h2><p className="mt-1 text-sm text-[#6B675A]">{T("Ce formulaire crée toujours un nouvel élève. Il ne réinscrit jamais un élève existant. Matricule et Nº dossier seront générés automatiquement.", "This form always creates a new student. It never re-enrolls an existing student. Registration number and file No. will be generated automatically.")}</p></div><span className="rounded-full bg-[#FFF6D6] px-3 py-1.5 text-sm font-bold text-[#1B4D3E]">{T("Prochain matricule", "Next registration number")} : {nextMatricule(students)} · {T("Prochain dossier", "Next file number")} : {nextDossier(students)}</span></div>
+                      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-serif-display text-[26px] font-bold text-[#1B4D3E]">{T("Inscrire un nouvel élève", "Register a new student")}</h2><p className="mt-1 text-sm text-[#6B675A]">{T("Ce formulaire crée toujours un nouvel élève. Il ne réinscrit jamais un élève existant. Matricule et Nº dossier seront générés automatiquement.", "This form always creates a new student. It never re-enrolls an existing student. Registration number and file No. will be generated automatically.")}</p></div><span className="rounded-full bg-[#FFF6D6] px-3 py-1.5 text-sm font-bold text-[#1B4D3E]">{T("Prochain matricule", "Next registration number")} : {nextMatriculeWithCounter(students, studentNumberCounter.matricule)} · {T("Prochain dossier", "Next file number")} : {nextDossierWithCounter(students, studentNumberCounter.dossier)}</span></div>
                       <form onSubmit={handleCreateStudent} className="mt-6 space-y-6">
                         <div>
                           <h3 className="font-bold text-[#1B4D3E]">{T("Élève", "Student")}</h3>
@@ -2607,7 +2633,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes" | "ecoles") => {
                             {inscriptionClasses.length === 0 && <div className="sm:col-span-2"><button type="button" onClick={() => setView("config")} className="rounded-lg bg-[#1B4D3E] px-4 py-3 font-bold text-white">{T("Aller dans Configuration école", "Go to School configuration")}</button></div>}
                             {studentForm.classId && (() => { const cc = inscriptionClasses?.find(c => c.id === studentForm.classId) || classes?.find(c => c.id === studentForm.classId); return cc ? <div className="rounded-xl bg-[#E7EEE9] px-4 py-3 text-sm font-medium text-[#1B4D3E] sm:col-span-2"><p>{T("Classe choisie", "Chosen class")} : {cc.name} – {T("Salle", "Classroom")} {cc.roomName} – {cc.vacation} – {T("Titulaire", "Class teacher")} {titulaireDisplayNameForClass(cc)}.</p><dl className="mt-2 grid gap-2 sm:grid-cols-2"><div className="rounded-lg bg-white p-3"><dt className="text-xs text-[#6B675A]">{T("Année scolaire", "School year")}</dt><dd className="font-bold">{cc.schoolYear}</dd></div><div className="rounded-lg bg-white p-3"><dt className="text-xs text-[#6B675A]">{T("Salle", "Classroom")}</dt><dd className="font-bold">{cc.roomName}</dd></div><div className="rounded-lg bg-white p-3"><dt className="text-xs text-[#6B675A]">{T("Vacation", "Shift")}</dt><dd className="font-bold">{cc.vacation}</dd></div><div className="rounded-lg bg-white p-3"><dt className="text-xs text-[#6B675A]">{T("Titulaire", "Class teacher")}</dt><dd className="font-bold">{titulaireDisplayNameForClass(cc)}</dd></div><div className="rounded-lg bg-white p-3"><dt className="text-xs text-[#6B675A]">{T("École", "School")}</dt><dd className="font-bold">{cc.schoolName}</dd></div><div className="rounded-lg bg-white p-3"><dt className="text-xs text-[#6B675A]">{T("Nº classe", "Class No.")}</dt><dd className="font-bold">{cc.id}</dd></div></dl><p className="mt-2 text-[#6B675A]">{T("Année, salle, vacation et titulaire sont repris de la classe. Ils ne sont pas redemandés.", "Year, classroom, shift and class teacher are taken from the class. They are not asked again.")}</p></div> : null; })()}
                             {(isSuperAdmin || visibleSchools.length > 1) ? <label className="block"><span className="block text-[13px] font-semibold text-[#1B4D3E] mb-1.5">{T("École", "School")} *</span><select value={studentForm.schoolId || activeSchoolIdEffective} onChange={ev => { setStudentForm({ ...studentForm, schoolId: ev.target.value, classId: "" }); setSelectedTutorId(""); if (!isSuperAdmin) setActiveSchoolId(ev.target.value); }} required className="w-full rounded-lg border border-[#DDD6BE] bg-white px-3.5 py-3 text-[15px]"><option value="">{T("Choisir une école...", "Choose a school...")}</option>{(isSuperAdmin ? schools : visibleSchools)?.map(s => <option key={s.id} value={s.id}>{s.name} — {s.id}</option>)}</select></label> : <div className="rounded-xl bg-[#F5EFE0] p-4"><p className="text-sm text-[#6B675A]">{T("École", "School")}</p><p className="font-bold text-[#1B4D3E]">{currentUser?.schoolName}</p><p className="text-sm text-[#6B675A]">{T("École automatique, d'après votre compte.", "Automatic school, based on your account.")}</p></div>}
-                            <div className="rounded-xl bg-[#F5EFE0] p-4 sm:col-span-2"><p className="text-sm text-[#6B675A]">{T("Matricule et Nº Dossier", "Registration number and File No.")}</p><p className="font-serif-display text-lg font-bold text-[#1B4D3E]">{T("Générés automatiquement", "Generated automatically")} : {nextMatricule(students)} · {nextDossier(students)}</p><p className="mt-1 text-sm text-[#6B675A]">{T("En lecture seule, permanents, jamais réutilisés.", "Read-only, permanent, never reused.")}</p></div>
+                            <div className="rounded-xl bg-[#F5EFE0] p-4 sm:col-span-2"><p className="text-sm text-[#6B675A]">{T("Matricule et Nº Dossier", "Registration number and File No.")}</p><p className="font-serif-display text-lg font-bold text-[#1B4D3E]">{T("Générés automatiquement", "Generated automatically")} : {nextMatriculeWithCounter(students, studentNumberCounter.matricule)} · {nextDossierWithCounter(students, studentNumberCounter.dossier)}</p><p className="mt-1 text-sm text-[#6B675A]">{T("En lecture seule, permanents, jamais réutilisés.", "Read-only, permanent, never reused.")}</p></div>
                           </div>
                         </div>
                         <div>
