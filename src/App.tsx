@@ -1498,6 +1498,17 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes" | "ecoles") => {
   const reloadRecords = async () => {
     setLoading(true); setLoadError("");
     try {
+          __supabaseCache = null;
+    __supabaseBaseVersion = null;
+    if (currentUser) {
+      const profileRecs = await listCollection<ProfileSetting>("profile_settings");
+      const profileRec = profileRecs?.find((r) => safeLower(r.value?.email) === safeLower(currentUser.email) || r.value?.userId === currentUser.userId);
+      if (profileRec) {
+        setProfileRecordId(profileRec.id);
+        setLang(profileRec.value?.language === "en" ? "en" : "fr");
+        if (profileRec.value?.lastBackupAt) setLastBackupAt(profileRec.value.lastBackupAt);
+      }
+    }
       const [schoolRecs, userRecs, traceRecs, studentRecs, tutorRecs, classRecs, roomRecs, courseRecs, settingRecs, gradeRecs, decisionRecs, attendanceRecs, disciplineRecs, convocationRecs, notificationRecs, feeRecs, paymentRecs, expenseRecs, subscriptionRecs, deferralRecs, validatorRecs, tutorNotifRecs, appNotifRecs, emailRecs] = await Promise.all([listCollection<School>("schools"), listCollection<AppUser>("users"), listCollection<Trace>("traces"), listCollection<Student>("students"), listCollection<Tutor>("tutors"), listCollection<ClassConfig>("classes"), listCollection<Room>("rooms"), listCollection<Course>("courses"), listCollection<SchoolSetting>("school_settings"), listCollection<Grade>("grades"), listCollection<BulletinDecision>("bulletin_decisions"), listCollection<Attendance>("attendances"), listCollection<DisciplineFact>("discipline_facts"), listCollection<Convocation>("convocations"), listCollection<AttendanceNotification>("attendance_notifications"), listCollection<SchoolFee>("school_fees"), listCollection<StudentPayment>("student_payments"), listCollection<Expense>("expenses"), listCollection<Subscription>("subscriptions"), listCollection<PaymentDeferral>("payment_deferrals"), listCollection<ExpenseValidator>("expense_validators"), listCollection<TutorNotification>("tutor_notifications"), listCollection<AppNotification>("notifications"), listCollection<EmailSent>("emails_sent")]);
       setRecords(schoolRecs); setSchools(schoolRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
       setUserRecords(userRecs); setUsers(userRecs?.map(r => r.value)?.sort((a, b) => safeTrim(b?.createdAt)?.localeCompare(safeTrim(a?.createdAt))));
