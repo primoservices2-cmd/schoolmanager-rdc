@@ -1291,7 +1291,7 @@ const handleConfirmImportExcelV2 = async () => {
       const dossier = formatDossierNumber(reservedNumbers.dossierStart + reservedIndex); reservedIndex++;
       const value: Student = { id: matricule, dossier, lastName: normUpper(r.lastName), middleName: normUpper(r.middleName), firstName: capName(r.firstName), sexe: r.sexe, birthDate: r.birthDate, birthPlace: safeTrim(r.birthPlace), classe: freshClass.name, classId: freshClass.id, className: freshClass.name, schoolYear: freshClass.schoolYear, schoolId: freshClass.schoolId, schoolName: rowSchoolName(r) || freshClass.schoolName, roomId: freshClass.roomId, roomName: freshClass.roomName, vacation: freshClass.vacation, titulaireId: freshClass.titulaireId, titulaireName: freshClass.titulaireName, tutorId: tutor.id, tutorName: fullNameTutor(tutor), tutorPhone: tutor.phone, tutorEmail: tutor.email, createdAt: new Date().toISOString(), status: "Inscrit" };
       await callApi("records.create", { collection: "students", value, idempotency_key: `import-excel-v2-student-${Date.now()}-${matricule}` });
-      workingStudents.push(value);
+      await createInitialEnrollment(value, "import Excel"); workingStudents.push(value);
       createdStudents++;
       const current = createdBySchool.get(freshClass.schoolId) || { name: value.schoolName || plan.schoolName, count: 0 };
       current.count++;
@@ -1586,7 +1586,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes" | "ecoles") => {
     } catch { /* la trace ne bloque pas l’action principale */ }
   };
 
-  // Paramètres — Mon compte : handlers (par profil, jamais global).
+  const createInitialEnrollment = async (student: Student, entryType: string) => { const now = new Date().toISOString(); const actor = currentUser ? `${currentUser.name} (${currentUser.role})` : "Système"; const value: StudentEnrollment = { id: `INS-INIT-${student.id}`, studentId: student.id, matricule: student.id, dossier: student.dossier || "", schoolId: student.schoolId, schoolName: student.schoolName || "", classId: student.classId, className: student.className || student.classe || "", schoolYear: student.schoolYear || "", startDate: student.createdAt || now, endDate: "", status: "En cours", entryType, exitMotif: "", fromSchoolId: "", fromSchoolName: "", toSchoolId: "", toSchoolName: "", exitBalanceCDF: 0, exitBalanceUSD: 0, quitusStatus: "Non applicable", createdBy: actor, updatedAt: now, updatedBy: actor, createdAt: now }; await callApi("records_put", { collection: "inscriptions", id: value.id, value }); return value; };   // Paramètres — Mon compte : handlers (par profil, jamais global).
   const upsertProfileSetting = async (patch: Partial<ProfileSetting>) => {
     if (!currentUser) throw new Error(lang === "en" ? "No account connected." : "Aucun compte connecté.");
     const recs = await listCollection<ProfileSetting>("profile_settings");
@@ -2280,7 +2280,7 @@ const handleExportCsv = (kind: "eleves" | "paiements" | "notes" | "ecoles") => {
       const dossier = formatDossierNumber(reservedNumbers.dossierStart);
       const value: Student = { id: matricule, dossier, lastName, middleName: normUpper(studentForm.middleName), firstName, sexe: studentForm.sexe, birthDate: studentForm.birthDate, birthPlace: (studentForm.birthPlace || "").trim(), classe: selectedClass.name, classId: selectedClass.id, className: selectedClass.name, schoolYear: selectedClass.schoolYear, schoolId: selectedClass.schoolId, schoolName: selectedClass.schoolName || schoolName, roomId: selectedClass.roomId, roomName: selectedClass.roomName, vacation: selectedClass.vacation, titulaireId: selectedClass.titulaireId, titulaireName: selectedClass.titulaireName, tutorId: tutor.id, tutorName: fullNameTutor(tutor), tutorPhone: tutor.phone, tutorEmail: tutor.email, createdAt: new Date().toISOString(), status: "Inscrit" };
       await callApi("records.create", { collection: "students", value, idempotency_key: `student-${Date.now()}-${Math.random().toString(36)?.slice(2)}` });
-      await createTrace(`Inscription de l’élève ${fullNameStudent(value)} — Matricule ${matricule} — N° Dossier ${dossier} — Classe ${selectedClass.name} — Salle ${selectedClass.roomName} — Tuteur ${fullNameTutor(tutor)}`, schoolName);
+      await createInitialEnrollment(value, "manuelle"); await createTrace(`Inscription de l’élève ${fullNameStudent(value)} — Matricule ${matricule} — N° Dossier ${dossier} — Classe ${selectedClass.name} — Salle ${selectedClass.roomName} — Tuteur ${fullNameTutor(tutor)}`, schoolName);
       setStudentSuccess({ matricule, dossier, name: fullNameStudent(value), classe: selectedClass.name, salle: selectedClass.roomName });
       setStudentForm(initialStudentForm); setTutorForm(initialTutorForm); setSelectedTutorId(""); setTutorSearch(""); setTutorMode("existing");
       await reloadRecords();
